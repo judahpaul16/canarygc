@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   notamDetailLine,
-  parseTfrBoundary,
-  parseTfrDetail,
   tfrLink,
+  tfrNoticesNear,
+  tfrRings,
   unseenNotams,
   type Notam
 } from './notams';
@@ -12,41 +12,58 @@ function notam(id: string, extra: Partial<Notam> = {}): Notam {
   return { id, type: 'HAZARDS', description: `${id} area`, link: tfrLink(id), ...extra };
 }
 
-const DETAIL_XML = `
-  <Not>
-    <dateEffective>2026-06-17T04:01:00</dateEffective>
-    <dateExpire>2026-07-17T03:59:00</dateExpire>
-    <codeTimeZone>EDT</codeTimeZone>
-    <codeFacility>ZTL</codeFacility>
-    <TfrNot>
-      <aseTFRArea>
-        <codeDistVerUpper>HEI</codeDistVerUpper>
-        <valDistVerUpper>400</valDistVerUpper>
-        <uomDistVerUpper>FT</uomDistVerUpper>
-      </aseTFRArea>
-    </TfrNot>
-  </Not>`;
+// Two features in the faa-tfr-geojson shape: a VIP notice with an inner and
+// an outer area near Atlanta, and a hazard notice far away in Utah.
+function square(lon: number, lat: number, half: number): [number, number][] {
+  return [
+    [lon - half, lat - half],
+    [lon + half, lat - half],
+    [lon + half, lat + half],
+    [lon - half, lat + half],
+    [lon - half, lat - half]
+  ];
+}
 
-const AREA_XML = `
-  <Not>
-    <dateEffective>2026-06-17T04:01:00</dateEffective>
-    <dateExpire>2026-07-17T03:59:00</dateExpire>
-    <abdMergedArea>
-      <Avx><geoLat>33.75N</geoLat><geoLong>084.39W</geoLong></Avx>
-      <Avx><geoLat>33.76N</geoLat><geoLong>084.38W</geoLong></Avx>
-      <Avx><geoLat>33.74N</geoLat><geoLong>084.37W</geoLong></Avx>
-    </abdMergedArea>
-  </Not>`;
+function feature(props: Record<string, unknown>, ring: [number, number][]) {
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: props };
+}
 
-const FLOOR_XML = `
-  <Not>
-    <codeDistVerUpper>HEI</codeDistVerUpper>
-    <valDistVerUpper>3000</valDistVerUpper>
-    <uomDistVerUpper>FT</uomDistVerUpper>
-    <codeDistVerLower>HEI</codeDistVerLower>
-    <valDistVerLower>1000</valDistVerLower>
-    <uomDistVerLower>FT</uomDistVerLower>
-  </Not>`;
+const VIP = {
+  notam_id: '6/2194',
+  type: 'VIP',
+  description: 'ATLANTA, GA, Monday, December 14, 2026 through Tuesday, December 15, 2026',
+  facility: 'ZTL',
+  floor_ft: 0,
+  floor_ref: 'AGL',
+  ceiling_ft: 17999,
+  ceiling_ref: 'MSL',
+  effective_utc: '2026-12-14T20:30:00Z',
+  expires_utc: '2026-12-15T03:45:00Z'
+};
+
+const FEED = {
+  type: 'FeatureCollection',
+  features: [
+    feature(VIP, square(-84.39, 33.75, 0.1)),
+    feature({ ...VIP, ceiling_ft: 17999 }, square(-84.39, 33.75, 0.5)),
+    feature(
+      {
+        notam_id: '6/2789',
+        type: 'HAZARDS',
+        description: 'HANKSVILLE, UT',
+        floor_ft: 1000,
+        floor_ref: 'AGL',
+        ceiling_ft: 3000,
+        ceiling_ref: 'AGL',
+        effective_utc: null,
+        expires_utc: null
+      },
+      square(-110.7, 38.4, 0.05)
+    )
+  ]
+};
+
+const NOW = Date.parse('2026-12-14T21:00:00Z');
 
 describe('tfrLink', () => {
   it('builds the FAA detail URL with the slash escaped', () => {
@@ -54,49 +71,55 @@ describe('tfrLink', () => {
   });
 });
 
-describe('parseTfrDetail', () => {
-  it('reads the ceiling, active window, and controlling center', () => {
-    expect(parseTfrDetail(DETAIL_XML)).toEqual({
-      ceiling: '400 ft AGL',
-      ceilingM: 121.92,
-      effective: 'Jun 17 04:01 to Jul 17 03:59 EDT',
-      facility: 'ZTL',
-      boundary: undefined
-    });
+describe('tfrNoticesNear', () => {
+  it('groups every area of a notice and reads its window, ceiling, and center', () => {
+    const [n, ...rest] = tfrNoticesNear(FEED, { lat: 33.75, lon: -84.39 }, 1000, NOW);
+    expect(rest).toEqual([]);
+    expect(n.id).toBe('6/2194');
+    expect(n.type).toBe('VIP');
+    expect(n.facility).toBe('ZTL');
+    expect(n.ceiling).toBe('17999 ft MSL');
+    expect(n.ceilingM).toBeCloseTo(5486.1, 1);
+    expect(n.floor).toBeUndefined();
+    expect(n.effective).toBe('Dec 14 20:30 to Dec 15 03:45 UTC');
+    expect(n.link).toBe(tfrLink('6/2194'));
+    expect(n.areas).toHaveLength(2);
+    // The largest area is the one the show-on-map action frames.
+    expect(n.boundary).toEqual(square(-84.39, 33.75, 0.5));
   });
 
-  it('reads the ceiling in meters for a flight level', () => {
-    expect(
-      parseTfrDetail('<codeDistVerUpper>STD</codeDistVerUpper><valDistVerUpper>180</valDistVerUpper>').ceilingM
-    ).toBeCloseTo(5486.4, 3);
-  });
-
-  it('reads the restriction boundary as [lon, lat] vertices', () => {
-    expect(parseTfrDetail(AREA_XML).boundary).toEqual([
-      [-84.39, 33.75],
-      [-84.38, 33.76],
-      [-84.37, 33.74]
-    ]);
+  it('keeps a notice whose area lies within the radius but not under the vehicle', () => {
+    // About 33 km west of the outer area's edge.
+    const near = tfrNoticesNear(FEED, { lat: 33.75, lon: -85.25 }, 50_000, NOW);
+    expect(near.map((n) => n.id)).toEqual(['6/2194']);
+    expect(tfrNoticesNear(FEED, { lat: 33.75, lon: -85.25 }, 20_000, NOW)).toEqual([]);
   });
 
   it('reads a non-surface floor', () => {
-    expect(parseTfrDetail(FLOOR_XML).floor).toBe('1000 ft AGL');
+    const [n] = tfrNoticesNear(FEED, { lat: 38.4, lon: -110.7 }, 1000, NOW);
+    expect(n.id).toBe('6/2789');
+    expect(n.floor).toBe('1000 ft AGL');
+    expect(n.ceiling).toBe('3000 ft AGL');
+    expect(n.effective).toBeUndefined();
   });
 
-  it('leaves the floor unset at the surface', () => {
-    expect(parseTfrDetail(DETAIL_XML).floor).toBeUndefined();
+  it('drops expired notices', () => {
+    const later = Date.parse('2026-12-15T04:00:00Z');
+    expect(tfrNoticesNear(FEED, { lat: 33.75, lon: -84.39 }, 1000, later)).toEqual([]);
   });
 
-  it('renders a flight-level ceiling without a reference suffix', () => {
-    expect(parseTfrDetail('<codeDistVerUpper>STD</codeDistVerUpper><valDistVerUpper>180</valDistVerUpper>').ceiling).toBe('FL180');
+  it('returns nothing from a malformed document', () => {
+    expect(tfrNoticesNear(null, { lat: 0, lon: 0 }, 1000, NOW)).toEqual([]);
+    expect(tfrNoticesNear({ features: [{}] }, { lat: 0, lon: 0 }, 1000, NOW)).toEqual([]);
   });
+});
 
-  it('returns nothing usable from empty markup', () => {
-    expect(parseTfrDetail('<Not></Not>')).toEqual({
-      ceiling: undefined,
-      effective: undefined,
-      facility: undefined
-    });
+describe('tfrRings', () => {
+  it('lists every area, or the single boundary of a notice without areas', () => {
+    const [n] = tfrNoticesNear(FEED, { lat: 33.75, lon: -84.39 }, 1000, NOW);
+    expect(tfrRings(n)).toHaveLength(2);
+    expect(tfrRings({ id: '6/1', type: 'TFR', description: '', link: '', boundary: square(0, 0, 1) })).toHaveLength(1);
+    expect(tfrRings({ id: '6/1', type: 'TFR', description: '', link: '' })).toEqual([]);
   });
 });
 
@@ -133,19 +156,5 @@ describe('unseenNotams', () => {
   it('returns empty when every notice is dismissed', () => {
     const items = [notam('6/1'), notam('6/2')];
     expect(unseenNotams(items, new Set(['6/1', '6/2']))).toEqual([]);
-  });
-});
-
-describe('parseTfrBoundary', () => {
-  it('reads Avx vertices as [lon, lat], west and south negative', () => {
-    expect(parseTfrBoundary(AREA_XML)).toEqual([
-      [-84.39, 33.75],
-      [-84.38, 33.76],
-      [-84.37, 33.74]
-    ]);
-  });
-
-  it('is empty when there are no vertices', () => {
-    expect(parseTfrBoundary('<Not></Not>')).toEqual([]);
   });
 });
