@@ -62,4 +62,23 @@ describe('tfrZones', () => {
       ])
     ).toEqual([]);
   });
+
+  it('makes one zone per area, each with its own ceiling', () => {
+    const ring: [number, number][] = [
+      [-84, 33],
+      [-86, 35],
+      [-85, 34]
+    ];
+    const zones = tfrZones([
+      notam('6/2481', {
+        boundary: ring,
+        ceilingM: 13106.4,
+        areas: [
+          { boundary: ring, ceilingM: 13106.4 },
+          { boundary: ring, ceilingM: 792.48 }
+        ]
+      })
+    ]);
+    expect(zones.map((z) => z.upperM)).toEqual([13106.4, 792.48]);
+  });
 });
