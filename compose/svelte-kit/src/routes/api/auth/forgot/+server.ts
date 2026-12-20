@@ -1,11 +1,11 @@
-import { db } from "$lib/server/db";
-import { sendMail } from "$lib/server/mailer";
+import { db } from "#lib/server/db.ts";
+import { sendMail } from "#lib/server/mailer.ts";
 import { randomBytes, createHash } from "node:crypto";
 import type { RequestHandler } from '@sveltejs/kit';
-import type { DatabaseUser } from "$lib/server/db";
-import { lockedMs, noteFailure } from "$lib/server/rate-limit";
-import { m } from '$lib/paraglide/messages';
-import { operatorLocale } from '$lib/server/locale';
+import type { DatabaseUser } from "#lib/server/db.ts";
+import { lockedMs, noteFailure } from "#lib/server/rate-limit.ts";
+import { m } from '#lib/paraglide/messages.js';
+import { operatorLocale } from '#lib/server/locale.ts';
 
 const RESET_TTL_MS = 60 * 60 * 1000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

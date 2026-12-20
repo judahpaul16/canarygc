@@ -3,7 +3,7 @@
 
   import { setFlightMode, setPositionLocal, repositionRelative } from '../lib/mavlink-client';
   import { isGuidedLabel, isPX4 } from '../lib/flight-modes';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   const MOVE_STEP_M = 1;
 

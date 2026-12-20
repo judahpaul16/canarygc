@@ -1,11 +1,11 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { getSetting, getSettings, setSetting } from '$lib/server/settings';
-import { applyCameraSource, applyBandwidthMode } from '$lib/server/mediamtx';
-import { refreshSigningConfig, provisionVehicleSigning, setTelemetryRates } from '$lib/server/mavlink';
-import type { CameraSourceKind } from '$lib/camera-source';
-import { baseLocale, isLocale } from '$lib/paraglide/runtime';
-import { m } from '$lib/paraglide/messages';
+import { db } from '#lib/server/db.ts';
+import { getSetting, getSettings, setSetting } from '#lib/server/settings.ts';
+import { applyCameraSource, applyBandwidthMode } from '#lib/server/mediamtx.ts';
+import { refreshSigningConfig, provisionVehicleSigning, setTelemetryRates } from '#lib/server/mavlink.ts';
+import type { CameraSourceKind } from '#lib/camera-source.ts';
+import { baseLocale, isLocale } from '#lib/paraglide/runtime.js';
+import { m } from '#lib/paraglide/messages.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

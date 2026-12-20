@@ -1,15 +1,14 @@
-import { lucia, secureCookie } from "$lib/server/auth";
 import { redirect } from "@sveltejs/kit";
-import type { Handle } from "@sveltejs/kit";
-import { sequence } from "@sveltejs/kit/hooks";
-import { paraglideMiddleware } from "$lib/paraglide/server";
-import { m } from "$lib/paraglide/messages";
+import { lucia, secureCookie } from "#lib/server/auth.ts";
+import { sequence, type Handle } from "@sveltejs/kit/hooks";
+import { paraglideMiddleware } from "#lib/paraglide/server.js";
+import { m } from "#lib/paraglide/messages.js";
 // Booting the MAVLink module starts its link supervisor with the server, so
 // the station holds the autopilot connection without a browser session open.
 // The operator-failsafe module starts its lost-operator watchdog the same way.
-import "$lib/server/mavlink";
-import "$lib/server/operator-failsafe";
-import { initCameraSource } from "$lib/server/mediamtx";
+import "#lib/server/mavlink.ts";
+import "#lib/server/operator-failsafe.ts";
+import { initCameraSource } from "#lib/server/mediamtx.ts";
 
 const PUBLIC_PAGES = new Set(["/", "/login", "/register", "/version", "/forgot-password", "/reset-password"]);
 const PUBLIC_API_PREFIX = "/api/auth/";
@@ -68,12 +67,14 @@ const handleAuth: Handle = async ({ event, resolve }) => {
 };
 
 const handleParaglide: Handle = ({ event, resolve }) =>
-	paraglideMiddleware(event.request, ({ request, locale }) => {
-		event.request = request;
-		return resolve(event, {
-			transformPageChunk: ({ html }) => html.replace("%lang%", locale)
-		});
+	// event.request is read-only in SvelteKit 3. Paraglide only rewrites the
+	// request URL for the "url" strategy, which this app does not use, so the
+	// original request is the one to resolve.
+	paraglideMiddleware(event.request, ({ locale }) => {
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace("%lang%", locale)
 	});
+});
 
 const SECURITY_HEADERS = {
 	"X-Content-Type-Options": "nosniff",

@@ -4,7 +4,7 @@ import { isPX4, isPlane } from './flight-modes';
 import { writeParameter } from './mavlink-client';
 import { planeHasLandingSequence } from './landing';
 import type { RtlParamWrite } from './rtl-altitude';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export interface AutolandPlan {
   // Only a fixed wing is asked: it cannot hover, so whether a return to

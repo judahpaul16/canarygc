@@ -1,7 +1,7 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { getSetting, setSetting } from '$lib/server/settings';
-import { applyCameraSource, checkCameraReady, readCameraSource } from '$lib/server/mediamtx';
-import { m } from '$lib/paraglide/messages';
+import { getSetting, setSetting } from '#lib/server/settings.ts';
+import { applyCameraSource, checkCameraReady, readCameraSource } from '#lib/server/mediamtx.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 function json(data: unknown, status = 200): Response {
     return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });

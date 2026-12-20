@@ -12,7 +12,7 @@
     type ServoActionTab,
     type WinchAction
   } from '../lib/servo-actions';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { onClose }: { onClose: () => void } = $props();
 

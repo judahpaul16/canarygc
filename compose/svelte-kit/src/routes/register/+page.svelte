@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { loggedInStore } from '../../stores/authStore';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   let email = $state('');
   let password = $state('');
   let confirmPassword = $state('');

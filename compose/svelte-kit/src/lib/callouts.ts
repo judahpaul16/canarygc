@@ -9,8 +9,8 @@ import {
 } from '../stores/mavlinkStore';
 import { missionCompleteStore } from '../stores/missionPlanStore';
 import { audioCalloutsStore } from '../stores/customizationStore';
-import { m } from '$lib/paraglide/messages';
-import { getLocale } from '$lib/paraglide/runtime';
+import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
 
 // Spoken telemetry callouts, modeled on Mission Planner's speech option and
 // GPWS-style annunciation: short standardized phrases on state transitions,

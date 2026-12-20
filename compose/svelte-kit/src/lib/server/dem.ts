@@ -1,6 +1,6 @@
 import { PNG } from 'pngjs';
-import type { LatLon } from '$lib/geo';
-import { TILE_SIZE, decodeElevation, tilePixel, tileUrl } from '$lib/terrarium';
+import type { LatLon } from '#lib/geo.ts';
+import { TILE_SIZE, decodeElevation, tilePixel, tileUrl } from '#lib/terrarium.ts';
 
 // Ground elevation from the terrarium raster-DEM tiles, decoded on the server,
 // for flows that run with no browser attached.

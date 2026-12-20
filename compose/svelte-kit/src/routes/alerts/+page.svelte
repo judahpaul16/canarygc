@@ -3,7 +3,7 @@
   import { notify } from '../../lib/overlays';
   import { refreshAlertConfig } from '../../lib/alerts';
   import { ALERT_TYPES } from '../../lib/alert-types';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   let loading = $state(true);
   let saving = $state(false);
   let enabled = $state<Set<string>>(new Set());

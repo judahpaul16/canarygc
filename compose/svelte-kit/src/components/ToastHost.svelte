@@ -2,7 +2,7 @@
   import { flip } from 'svelte/animate';
   import { toastStore } from '../stores/toastStore';
   import Toast from './Toast.svelte';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 </script>
 
 <div class="toast-host" aria-label={m.toast_host_label()}>

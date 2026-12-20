@@ -1,6 +1,6 @@
 import { SerialPort } from 'serialport';
 import { connect, type Socket } from 'net';
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import {
 	MSP,
 	MSP_REBOOT_BOOTLOADER,
@@ -63,16 +63,16 @@ interface MspState {
 }
 
 const g = globalThis as typeof globalThis & { __canarygcMsp?: MspState };
-const state: MspState = (g.__canarygcMsp ??= {
+const state: MspState = g.__canarygcMsp ??= {
 	port: null,
 	parser: new MspParser(),
 	queue: [],
 	pending: null,
 	idleTimer: null
-});
+};
 
 export function mspConfigured(): boolean {
-	return Boolean(SERIAL_PATH || (TCP_HOST && TCP_PORT));
+	return Boolean(SERIAL_PATH || TCP_HOST && TCP_PORT);
 }
 
 // A board with no GPS times out the RAW_GPS read; once it does, telemetry stops
@@ -234,7 +234,7 @@ async function readPlatform(firmware: FcIdentity['firmware']): Promise<string> {
 	if (firmware !== 'INAV') return '';
 	try {
 		const raw = await getSetting('platform_type');
-		return raw.length ? (INAV_PLATFORMS[raw[0]] ?? 'Multirotor') : 'Multirotor';
+		return raw.length ? INAV_PLATFORMS[raw[0]] ?? 'Multirotor' : 'Multirotor';
 	} catch {
 		return '';
 	}
@@ -440,15 +440,15 @@ export async function ensureMspReceiver(): Promise<{ ok: boolean; changed: boole
 			// Board still rebooting; retry.
 		}
 	}
-	return { ok: false, changed: true, message: 'Set the receiver to MSP but could not confirm it after the reboot.' };
+
+	return {
+		ok: false,
+		changed: true,
+		message: 'Set the receiver to MSP but could not confirm it after the reboot.'
+	};
 }
 
-export interface MspMissionItem {
-	type: string;
-	lat: number;
-	lon: number;
-	alt: number | null;
-}
+export interface MspMissionItem { type: string; lat: number; lon: number; alt: number | null }
 
 // Uploads a mission to an INAV flight controller over MSP. Each waypoint is a
 // MSP_SET_WP frame the FC acknowledges before the next is sent; INAV holds the

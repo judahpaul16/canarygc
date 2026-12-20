@@ -8,7 +8,7 @@
 // end-of-mission action itself. A deadman heartbeat stops the stream if the
 // station goes quiet, handing the craft to INAV's own RC-loss failsafe (return
 // to home) rather than flying it blind.
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import {
 	readNavState,
 	readModeConfig,
@@ -56,7 +56,7 @@ interface InavSession {
 }
 
 const g = globalThis as typeof globalThis & { __canarygcInavMission?: InavSession };
-const session: InavSession = (g.__canarygcInavMission ??= {
+const session: InavSession = g.__canarygcInavMission ??= {
 	running: false,
 	phase: 'idle',
 	plan: null,
@@ -65,8 +65,8 @@ const session: InavSession = (g.__canarygcInavMission ??= {
 	lastHeartbeat: 0,
 	lastError: null,
 	inTick: false,
-	startedAt: 0,
-});
+	startedAt: 0
+};
 
 function release(phase: InavPhase, reason: string | null): void {
 	if (session.running) setRcOverrideActive(false);

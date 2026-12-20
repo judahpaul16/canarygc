@@ -1,6 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { randomUUID } from 'node:crypto';
-import { db } from "$lib/server/db";
+import { db } from "#lib/server/db.ts";
 
 const TITLED_TYPES = new Set(['save', 'load', 'checkExists', 'update', 'delete']);
 

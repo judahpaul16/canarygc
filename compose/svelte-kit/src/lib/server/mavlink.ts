@@ -11,12 +11,12 @@ import {
     sendSigned
 } from 'node-mavlink';
 
-import { building } from '$app/environment';
-import { REGISTRY } from '$lib/mavlink-registry'
-import { convertBigIntToNumber, formatTelemetryLine } from '$lib/telemetry-line';
-import { getSettings } from '$lib/server/settings';
-import { deriveSigningKey, nextSigningTimestamp } from '$lib/server/mavlink-signing';
-import { decideUploadAction, type UploadEvent } from '$lib/server/mission-upload';
+import { building } from '$app/env';
+import { REGISTRY } from '#lib/mavlink-registry.ts';
+import { convertBigIntToNumber, formatTelemetryLine } from '#lib/telemetry-line.ts';
+import { getSettings } from '#lib/server/settings.ts';
+import { deriveSigningKey, nextSigningTimestamp } from '#lib/server/mavlink-signing.ts';
+import { decideUploadAction, type UploadEvent } from '#lib/server/mission-upload.ts';
 
 // Once telemetry has flowed, silence beyond this window means a stalled link
 // and the connection recycles. Before the first packet the connection just
@@ -93,29 +93,29 @@ interface MavlinkState {
 // reload, and an orphan holds SITL's single serial-over-TCP slot, leaving every
 // later connection byte-less.
 const g = globalThis as typeof globalThis & { __canarygcMavlink?: MavlinkState };
-const state: MavlinkState = (g.__canarygcMavlink ??= {
-    port: null,
-    reader: null,
-    online: false,
-    lastPacketAt: 0,
-    connectedAt: 0,
-    logs: [],
-    newLogs: [],
-    latestHeartbeat: '',
-    snapshot: emptySnapshot(),
-    supervisor: null,
-    gcsBeat: null,
-    lastErrorMessage: '',
-    wasAlive: false,
-    suspended: false,
-    signingKey: null,
-    signingLinkId: 1,
-    signingStrict: false,
-    lastSignAt: 0,
-    sigRejects: 0,
-    lastSigWarnAt: 0,
-    missionUpload: null
-});
+const state: MavlinkState = g.__canarygcMavlink ??= {
+  port: null,
+  reader: null,
+  online: false,
+  lastPacketAt: 0,
+  connectedAt: 0,
+  logs: [],
+  newLogs: [],
+  latestHeartbeat: '',
+  snapshot: emptySnapshot(),
+  supervisor: null,
+  gcsBeat: null,
+  lastErrorMessage: '',
+  wasAlive: false,
+  suspended: false,
+  signingKey: null,
+  signingLinkId: 1,
+  signingStrict: false,
+  lastSignAt: 0,
+  sigRejects: 0,
+  lastSigWarnAt: 0,
+  missionUpload: null
+};
 // A dev-server reload reuses the cached state object, which may predate fields
 // added since; seed any missing ones.
 state.snapshot ??= emptySnapshot();
@@ -149,27 +149,27 @@ function superviseLink(): void {
 // are recreated on module load so a dev reload runs the current logic, and
 // prerendering during the build loads this module too, so they stay off there.
 if (!building) {
-    // Load the signing key once the DB is reachable; a failure here leaves the
-    // link unsigned until the operator saves the setting, which reloads it.
-    refreshSigningConfig().catch(() => {});
-    initTelemetryRates().catch(() => {});
+  // Load the signing key once the DB is reachable; a failure here leaves the
+  // link unsigned until the operator saves the setting, which reloads it.
+  refreshSigningConfig().catch(() => {});
+  initTelemetryRates().catch(() => {});
 
-    if (state.supervisor) clearInterval(state.supervisor);
-    state.supervisor = setInterval(superviseLink, SUPERVISOR_INTERVAL_MS);
+  if (state.supervisor) clearInterval(state.supervisor);
+  state.supervisor = setInterval(superviseLink, SUPERVISOR_INTERVAL_MS);
 
-    // A 1 Hz station heartbeat so autopilot GCS-failsafe configurations see the
-    // ground station while the link is up.
-    if (state.gcsBeat) clearInterval(state.gcsBeat);
+  // A 1 Hz station heartbeat so autopilot GCS-failsafe configurations see the
+  // ground station while the link is up.
+  if (state.gcsBeat) clearInterval(state.gcsBeat);
     state.gcsBeat = setInterval(() => {
-        if (!linkAlive() || !state.port) return;
-        const heartbeat = new minimal.Heartbeat();
-        heartbeat.type = minimal.MavType.GCS;
-        heartbeat.autopilot = minimal.MavAutopilot.INVALID;
-        heartbeat.baseMode = 0 as minimal.MavModeFlag;
-        heartbeat.customMode = 0;
-        heartbeat.systemStatus = minimal.MavState.ACTIVE;
-        heartbeat.mavlinkVersion = 3;
-        sendMsg(state.port, heartbeat).catch(() => {});
+      if (!linkAlive() || !state.port) return;
+      const heartbeat = new minimal.Heartbeat();
+      heartbeat.type = minimal.MavType.GCS;
+      heartbeat.autopilot = minimal.MavAutopilot.INVALID;
+      heartbeat.baseMode = 0 as minimal.MavModeFlag;
+      heartbeat.customMode = 0;
+      heartbeat.systemStatus = minimal.MavState.ACTIVE;
+      heartbeat.mavlinkVersion = 3;
+      sendMsg(state.port, heartbeat).catch(() => {});
     }, GCS_HEARTBEAT_MS);
 }
 
@@ -226,18 +226,18 @@ export function subscribeTelemetry(sub: TelemetryStreamSubscriber): () => void {
 }
 
 function pushLog(entry: string, tsMs = Date.now(), frame?: Buffer): void {
-    logs.push(entry);
-    newLogs.push(entry);
-    if (logs.length > MAX_LOG_ENTRIES) logs.splice(0, logs.length - MAX_LOG_ENTRIES);
-    if (newLogs.length > MAX_LOG_ENTRIES) newLogs.splice(0, newLogs.length - MAX_LOG_ENTRIES);
-    for (const sub of streamSubscribers) {
-        try {
+  logs.push(entry);
+  newLogs.push(entry);
+  if (logs.length > MAX_LOG_ENTRIES) logs.splice(0, logs.length - MAX_LOG_ENTRIES);
+  if (newLogs.length > MAX_LOG_ENTRIES) newLogs.splice(0, newLogs.length - MAX_LOG_ENTRIES);
+  for (const sub of streamSubscribers) {
+    try {
             if (frame) sub.onFrame(tsMs, frame);
             else sub.onLine(tsMs, entry);
-        } catch {
-            // A broken stream consumer must not stall telemetry parsing.
-        }
+    } catch {
+      // A broken stream consumer must not stall telemetry parsing.
     }
+  }
 }
 
 function linkAlive(): boolean {
@@ -306,27 +306,27 @@ function noteSignatureReject(reason: string): void {
 // first packet arrives. Safe to call repeatedly, it only dials when no
 // connection exists.
 function initializePort(): void {
-    if (state.port || state.suspended || !mavlinkConfigured()) return;
-    try {
-        // Reload signing config on every dial so a fresh link always picks up
-        // the current key, self-healing a startup that raced the DB.
-        refreshSigningConfig().catch(() => {});
-        openConnection();
-        // Serial detection may still be scanning; the supervisor redials once
-        // it locks a port.
-        if (!state.port) return;
-        setupPacketReader();
-        setupPortListeners();
-        state.connectedAt = Date.now();
+  if (state.port || state.suspended || !mavlinkConfigured()) return;
+  try {
+    // Reload signing config on every dial so a fresh link always picks up
+    // the current key, self-healing a startup that raced the DB.
+    refreshSigningConfig().catch(() => {});
+    openConnection();
+    // Serial detection may still be scanning; the supervisor redials once
+    // it locks a port.
+    if (!state.port) return;
+    setupPacketReader();
+    setupPortListeners();
+    state.connectedAt = Date.now();
     } catch (error) {
-        teardownConnection();
-        if (!process.env.MAVLINK_SERIAL_PATH) detected = null;
-        const message = (error as Error).message;
-        if (message !== state.lastErrorMessage) {
-            state.lastErrorMessage = message;
-            console.error('Failed to initialize port:', message);
-        }
+    teardownConnection();
+    if (!process.env.MAVLINK_SERIAL_PATH) detected = null;
+    const message = (error as Error).message;
+    if (message !== state.lastErrorMessage) {
+      state.lastErrorMessage = message;
+      console.error('Failed to initialize port:', message);
     }
+  }
 }
 
 function teardownConnection(): void {
@@ -370,107 +370,107 @@ function configuredBaud(): number {
 }
 
 function serialCandidates(): string[] {
-    const paths: string[] = [];
-    const add = (candidate: string) => {
-        try {
-            const real = realpathSync(candidate);
-            if (!paths.includes(real)) paths.push(real);
-        } catch {
-            // Absent device.
-        }
-    };
+  const paths: string[] = [];
+  const add = (candidate: string) => {
     try {
-        for (const name of readdirSync('/dev/serial/by-id')) add(`/dev/serial/by-id/${name}`);
+      const real = realpathSync(candidate);
+      if (!paths.includes(real)) paths.push(real);
     } catch {
-        // No by-id directory on this host.
+      // Absent device.
     }
+  };
+  try {
+    for (const name of readdirSync('/dev/serial/by-id')) add(`/dev/serial/by-id/${name}`);
+  } catch {
+    // No by-id directory on this host.
+  }
     for (const p of ['/dev/ttyACM0', '/dev/ttyACM1', '/dev/ttyACM2', '/dev/ttyAMA0', '/dev/serial0', '/dev/ttyUSB0', '/dev/ttyUSB1']) {
-        if (existsSync(p)) add(p);
-    }
-    const msp = process.env.MSP_SERIAL_PATH;
-    if (!msp) return paths;
-    let mspReal = msp;
-    try {
-        mspReal = realpathSync(msp);
-    } catch {
-        // Keep the configured spelling.
-    }
-    return paths.filter((p) => p !== mspReal);
+    if (existsSync(p)) add(p);
+  }
+  const msp = process.env.MSP_SERIAL_PATH;
+  if (!msp) return paths;
+  let mspReal = msp;
+  try {
+    mspReal = realpathSync(msp);
+  } catch {
+    // Keep the configured spelling.
+  }
+  return paths.filter((p) => p !== mspReal);
 }
 
 function probePort(path: string, baudRate: number): Promise<boolean> {
-    return new Promise((resolve) => {
-        let port: SerialPort;
-        try {
-            port = new SerialPort({ path, baudRate, lock: false, autoOpen: false });
-        } catch {
-            resolve(false);
-            return;
-        }
-        let settled = false;
-        let frames = 0;
-        const parser = port.pipe(new MavLinkPacketSplitter()).pipe(new MavLinkPacketParser());
-        const finish = (ok: boolean) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            parser.removeAllListeners();
-            port.removeAllListeners();
+  return new Promise((resolve) => {
+    let port: SerialPort;
+    try {
+      port = new SerialPort({ path, baudRate, lock: false, autoOpen: false });
+    } catch {
+      resolve(false);
+      return;
+    }
+    let settled = false;
+    let frames = 0;
+    const parser = port.pipe(new MavLinkPacketSplitter()).pipe(new MavLinkPacketParser());
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      parser.removeAllListeners();
+      port.removeAllListeners();
             if (port.isOpen) port.close(() => resolve(ok));
             else resolve(ok);
-        };
-        const timer = setTimeout(() => finish(false), DETECT_WINDOW_MS);
-        parser.on('data', () => {
-            frames += 1;
-            if (frames >= DETECT_MIN_FRAMES) finish(true);
-        });
-        port.on('error', () => finish(false));
-        port.open((error) => {
-            if (error) finish(false);
-        });
+    };
+    const timer = setTimeout(() => finish(false), DETECT_WINDOW_MS);
+    parser.on('data', () => {
+      frames += 1;
+      if (frames >= DETECT_MIN_FRAMES) finish(true);
     });
+    port.on('error', () => finish(false));
+    port.open((error) => {
+      if (error) finish(false);
+    });
+  });
 }
 
 async function detectSerial(): Promise<void> {
-    if (detecting) return;
-    detecting = true;
-    try {
-        for (const path of serialCandidates()) {
-            // USB CDC ports ignore the baud, so one probe covers them; a UART
-            // tries the configured rate first, then the common MAVLink rates.
-            const bauds = /ttyACM/.test(path)
-                ? [configuredBaud()]
+  if (detecting) return;
+  detecting = true;
+  try {
+    for (const path of serialCandidates()) {
+      // USB CDC ports ignore the baud, so one probe covers them; a UART
+      // tries the configured rate first, then the common MAVLink rates.
+      const bauds = (/ttyACM/).test(path)
+        ? [configuredBaud()]
                 : [configuredBaud(), ...DETECT_UART_BAUDS.filter((b) => b !== configuredBaud())];
-            for (const baud of bauds) {
-                if (await probePort(path, baud)) {
-                    detected = { path, baud };
-                    pushLog(`MAVLink autodetected ${path} at ${baud} baud`);
-                    return;
-                }
-            }
+      for (const baud of bauds) {
+        if (await probePort(path, baud)) {
+          detected = { path, baud };
+          pushLog(`MAVLink autodetected ${path} at ${baud} baud`);
+          return;
         }
-    } finally {
-        detecting = false;
+      }
     }
+  } finally {
+    detecting = false;
+  }
 }
 
 function openConnection(): void {
-    if (process.env.NODE_ENV === 'production') {
-        const configured = process.env.MAVLINK_SERIAL_PATH;
-        if (!configured && !detected) {
-            void detectSerial();
-            return;
-        }
-        const path = configured || detected!.path;
-        const baudRate = configured ? configuredBaud() : detected!.baud;
-        state.port = new SerialPort({ path, baudRate, lock: false });
-    } else {
-        const port = Number(process.env.MAVLINK_TCP_PORT ?? 5760);
-        const socket = connect({ host: mavlinkTcpHost(), port });
-        socket.setKeepAlive(true, 1000);
-        socket.setNoDelay(true);
-        state.port = socket;
+  if (process.env.NODE_ENV === 'production') {
+    const configured = process.env.MAVLINK_SERIAL_PATH;
+    if (!configured && !detected) {
+      void detectSerial();
+      return;
     }
+    const path = configured || detected!.path;
+    const baudRate = configured ? configuredBaud() : detected!.baud;
+    state.port = new SerialPort({ path, baudRate, lock: false });
+  } else {
+    const port = Number(process.env.MAVLINK_TCP_PORT ?? 5760);
+    const socket = connect({ host: mavlinkTcpHost(), port });
+    socket.setKeepAlive(true, 1000);
+    socket.setNoDelay(true);
+    state.port = socket;
+  }
 }
 
 function setupPacketReader(): void {
@@ -478,77 +478,77 @@ function setupPacketReader(): void {
         .pipe(new MavLinkPacketSplitter())
         .pipe(new MavLinkPacketParser());
 
-    state.reader.on('data', (packet) => {
-        // With signing on, a signed message must verify against the key, and a
-        // dropped packet never counts as link traffic, so a wrong key or a
-        // forged stream surfaces as a down link rather than trusted telemetry.
-        if (state.signingKey) {
-            if (packet.signature) {
-                if (!packet.signature.matches(state.signingKey)) {
-                    noteSignatureReject('invalid signature');
-                    return;
-                }
-            } else if (state.signingStrict) {
-                noteSignatureReject('unsigned message');
-                return;
-            }
+  state.reader.on('data', (packet) => {
+    // With signing on, a signed message must verify against the key, and a
+    // dropped packet never counts as link traffic, so a wrong key or a
+    // forged stream surfaces as a down link rather than trusted telemetry.
+    if (state.signingKey) {
+      if (packet.signature) {
+        if (!packet.signature.matches(state.signingKey)) {
+          noteSignatureReject('invalid signature');
+          return;
         }
-        const firstPacket = state.lastPacketAt === 0;
-        if (firstPacket) {
-            state.lastErrorMessage = '';
-            pushLog('MAVLink connection initialized');
-            // A real board streams nothing until asked (its stream-rate
-            // parameters commonly sit at zero), so every consumed message gets
-            // an explicit interval as soon as the link produces traffic.
-            setTimeout(() => requestTelemetryStreams().catch(() => {}), 1000);
+      } else if (state.signingStrict) {
+        noteSignatureReject('unsigned message');
+        return;
+      }
+    }
+    const firstPacket = state.lastPacketAt === 0;
+    if (firstPacket) {
+      state.lastErrorMessage = '';
+      pushLog('MAVLink connection initialized');
+      // A real board streams nothing until asked (its stream-rate
+      // parameters commonly sit at zero), so every consumed message gets
+      // an explicit interval as soon as the link produces traffic.
+      setTimeout(() => requestTelemetryStreams().catch(() => {}), 1000);
+    }
+    state.online = true;
+    state.lastPacketAt = Date.now();
+    if (firstPacket && state.signingKey) provisionVehicleSigning().catch(() => {});
+    const clazz = REGISTRY[packet.header.msgid];
+    if (clazz) {
+      const data = packet.protocol.data(packet.payload, clazz);
+      const sanitizedData = convertBigIntToNumber(data);
+      const now = Date.now();
+      const logEntry = formatTelemetryLine(clazz, sanitizedData, new Date(now).toISOString());
+      pushLog(logEntry, now, packet.buffer);
+      // The vehicle heartbeat arrives at 1 Hz while attitude and position
+      // stream far faster, so it can rotate out of the capped ring between
+      // client polls; the newest one is kept aside so every poll sees it.
+      // Type 6 is MAV_TYPE_GCS: a bridge such as MAVProxy beats too, and
+      // its heartbeat must never shadow the vehicle's.
+      if (clazz.MSG_NAME === 'HEARTBEAT' && (sanitizedData as { type?: number }).type !== 6) {
+        state.latestHeartbeat = logEntry;
+        const hb = sanitizedData as { type: number; autopilot: number; baseMode: number };
+        state.snapshot.typeName = minimal.MavType[hb.type] ?? '';
+        state.snapshot.modelName = minimal.MavAutopilot[hb.autopilot] ?? '';
+        state.snapshot.baseMode = hb.baseMode ?? 0;
+        state.snapshot.heartbeatAt = Date.now();
+      }
+      if (clazz.MSG_NAME === 'GLOBAL_POSITION_INT') {
+        const p = sanitizedData as { lat: number; lon: number };
+        if (p.lat !== 0 || p.lon !== 0) {
+          state.snapshot.position = { lat: p.lat / 1e7, lon: p.lon / 1e7, at: Date.now() };
         }
-        state.online = true;
-        state.lastPacketAt = Date.now();
-        if (firstPacket && state.signingKey) provisionVehicleSigning().catch(() => {});
-        const clazz = REGISTRY[packet.header.msgid];
-        if (clazz) {
-            const data = packet.protocol.data(packet.payload, clazz);
-            const sanitizedData = convertBigIntToNumber(data);
-            const now = Date.now();
-            const logEntry = formatTelemetryLine(clazz, sanitizedData, new Date(now).toISOString());
-            pushLog(logEntry, now, packet.buffer);
-            // The vehicle heartbeat arrives at 1 Hz while attitude and position
-            // stream far faster, so it can rotate out of the capped ring between
-            // client polls; the newest one is kept aside so every poll sees it.
-            // Type 6 is MAV_TYPE_GCS: a bridge such as MAVProxy beats too, and
-            // its heartbeat must never shadow the vehicle's.
-            if (clazz.MSG_NAME === 'HEARTBEAT' && (sanitizedData as { type?: number }).type !== 6) {
-                state.latestHeartbeat = logEntry;
-                const hb = sanitizedData as { type: number; autopilot: number; baseMode: number };
-                state.snapshot.typeName = minimal.MavType[hb.type] ?? '';
-                state.snapshot.modelName = minimal.MavAutopilot[hb.autopilot] ?? '';
-                state.snapshot.baseMode = hb.baseMode ?? 0;
-                state.snapshot.heartbeatAt = Date.now();
-            }
-            if (clazz.MSG_NAME === 'GLOBAL_POSITION_INT') {
-                const p = sanitizedData as { lat: number; lon: number };
-                if (p.lat !== 0 || p.lon !== 0) {
-                    state.snapshot.position = { lat: p.lat / 1e7, lon: p.lon / 1e7, at: Date.now() };
-                }
-            }
-            if (clazz.MSG_NAME === 'HOME_POSITION') {
-                const h = sanitizedData as { latitude: number; longitude: number };
-                if (h.latitude !== 0 || h.longitude !== 0) {
+      }
+      if (clazz.MSG_NAME === 'HOME_POSITION') {
+        const h = sanitizedData as { latitude: number; longitude: number };
+        if (h.latitude !== 0 || h.longitude !== 0) {
                     state.snapshot.home = { lat: h.latitude / 1e7, lon: h.longitude / 1e7, at: Date.now() };
-                }
-            }
-            // Drive the mission-upload handshake: the vehicle requests each item
-            // in turn and acks the completed plan.
-            if (state.missionUpload) {
-                if (clazz.MSG_NAME === 'MISSION_REQUEST_INT' || clazz.MSG_NAME === 'MISSION_REQUEST') {
-                    state.missionUpload.onEvent({ kind: 'request', seq: (sanitizedData as { seq: number }).seq });
-                } else if (clazz.MSG_NAME === 'MISSION_ACK') {
-                    state.missionUpload.onEvent({ kind: 'ack', type: (sanitizedData as { type: number }).type });
-                }
-            }
-            if (logEntry.includes('_ACK') && !logEntry.includes('"command":512')) console.log(logEntry);
         }
-    });
+      }
+      // Drive the mission-upload handshake: the vehicle requests each item
+      // in turn and acks the completed plan.
+      if (state.missionUpload) {
+        if (clazz.MSG_NAME === 'MISSION_REQUEST_INT' || clazz.MSG_NAME === 'MISSION_REQUEST') {
+          state.missionUpload.onEvent({ kind: 'request', seq: (sanitizedData as { seq: number }).seq });
+        } else if (clazz.MSG_NAME === 'MISSION_ACK') {
+          state.missionUpload.onEvent({ kind: 'ack', type: (sanitizedData as { type: number }).type });
+        }
+      }
+      if (logEntry.includes('_ACK') && !logEntry.includes('"command":512')) console.log(logEntry);
+    }
+  });
 }
 
 function setupPortListeners(): void {
@@ -609,116 +609,116 @@ async function requestTelemetryStreams(): Promise<void> {
 }
 
 async function requestStatus() {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    let request = new common.RequestMessageCommand();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    request.messageId = common.GlobalPositionInt.MSG_ID;
-    request.responseTarget = 1;
-    await sendMsg(state.port, request);
+  let request = new common.RequestMessageCommand();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  request.messageId = common.GlobalPositionInt.MSG_ID;
+  request.responseTarget = 1;
+  await sendMsg(state.port, request);
 
-    request = new common.RequestMessageCommand();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    request.messageId = common.GpsRawInt.MSG_ID;
-    request.responseTarget = 1;
-    await sendMsg(state.port, request);
+  request = new common.RequestMessageCommand();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  request.messageId = common.GpsRawInt.MSG_ID;
+  request.responseTarget = 1;
+  await sendMsg(state.port, request);
 
-    request = new common.RequestMessageCommand();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    request.messageId = common.MissionCurrent.MSG_ID;
-    request.responseTarget = 1;
-    await sendMsg(state.port, request);
+  request = new common.RequestMessageCommand();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  request.messageId = common.MissionCurrent.MSG_ID;
+  request.responseTarget = 1;
+  await sendMsg(state.port, request);
 
-    request = new common.RequestMessageCommand();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    request.messageId = common.BatteryStatus.MSG_ID;
-    request.responseTarget = 1;
-    await sendMsg(state.port, request);
+  request = new common.RequestMessageCommand();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  request.messageId = common.BatteryStatus.MSG_ID;
+  request.responseTarget = 1;
+  await sendMsg(state.port, request);
 }
 
 async function requestParameters() {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    const request = new common.ParamRequestList();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    await sendMsg(state.port, request);
+  const request = new common.ParamRequestList();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  await sendMsg(state.port, request);
 }
 
 async function writeParameter(id: string, value: number, type: number) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    const request = new common.ParamSet();
-    request.targetSystem = 1;
-    request.targetComponent = 1;
-    request.paramId = id;
-    request.paramValue = value;
-    request.paramType = type;
-    await sendMsg(state.port, request);
+  const request = new common.ParamSet();
+  request.targetSystem = 1;
+  request.targetComponent = 1;
+  request.paramId = id;
+  request.paramValue = value;
+  request.paramType = type;
+  await sendMsg(state.port, request);
 }
 
 async function sendMavlinkCommand(command: string, params: number[], useCmdLong = false, useArduPilotMega = false) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    let commandMsg: common.CommandInt | common.CommandLong;
+  let commandMsg: common.CommandInt | common.CommandLong;
     if (useCmdLong) commandMsg = new common.CommandLong();
     else {
-        commandMsg = new common.CommandInt();
-        commandMsg.frame = 0; // MAV_FRAME_GLOBAL;
+    commandMsg = new common.CommandInt();
+    commandMsg.frame = 0; // MAV_FRAME_GLOBAL;
     };
 
-    commandMsg.targetSystem = 1;
-    commandMsg.targetComponent = 1;
+  commandMsg.targetSystem = 1;
+  commandMsg.targetComponent = 1;
 
     if (useArduPilotMega) commandMsg.command = parseInt(`${ardupilotmega.MavCmd[command as keyof typeof ardupilotmega.MavCmd]}`);
     else commandMsg.command = common.MavCmd[command as keyof typeof common.MavCmd];
 
-    // Assign every param the caller supplied, including 0 and NaN. A truthy
-    // guard would drop them, and NAV_TAKEOFF needs NaN lat/lon to mean "take
-    // off in place" rather than the CommandLong's 0 default (which sends the
-    // vehicle toward coordinate 0,0).
-    if (params[0] !== undefined) commandMsg._param1 = params[0];
-    if (params[1] !== undefined) commandMsg._param2 = params[1];
-    if (params[2] !== undefined) commandMsg._param3 = params[2];
-    if (params[3] !== undefined) commandMsg._param4 = params[3];
-    if (params[4] !== undefined) commandMsg._param5 = params[4];
-    if (params[5] !== undefined) commandMsg._param6 = params[5];
-    if (params[6] !== undefined) commandMsg._param7 = params[6];
-    await sendMsg(state.port, commandMsg);
+  // Assign every param the caller supplied, including 0 and NaN. A truthy
+  // guard would drop them, and NAV_TAKEOFF needs NaN lat/lon to mean "take
+  // off in place" rather than the CommandLong's 0 default (which sends the
+  // vehicle toward coordinate 0,0).
+  if (params[0] !== undefined) commandMsg._param1 = params[0];
+  if (params[1] !== undefined) commandMsg._param2 = params[1];
+  if (params[2] !== undefined) commandMsg._param3 = params[2];
+  if (params[3] !== undefined) commandMsg._param4 = params[3];
+  if (params[4] !== undefined) commandMsg._param5 = params[4];
+  if (params[5] !== undefined) commandMsg._param6 = params[5];
+  if (params[6] !== undefined) commandMsg._param7 = params[6];
+  await sendMsg(state.port, commandMsg);
 }
 
 // One frame of the gamepad stream; axes arrive pre-normalized to the
 // MANUAL_CONTROL -1000..1000 ranges.
 async function sendManualControl(x: number, y: number, z: number, r: number, buttons: number) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    const msg = new common.ManualControl();
-    msg.target = 1;
-    msg.x = x;
-    msg.y = y;
-    msg.z = z;
-    msg.r = r;
-    msg.buttons = buttons;
-    await sendMsg(state.port, msg);
+  const msg = new common.ManualControl();
+  msg.target = 1;
+  msg.x = x;
+  msg.y = y;
+  msg.z = z;
+  msg.r = r;
+  msg.buttons = buttons;
+  await sendMsg(state.port, msg);
 }
 
 function sendMissionCount(numItems: number): void {
@@ -745,40 +745,40 @@ export interface MissionItemInput {
 }
 
 async function loadMissionItem(item: MissionItemInput, index: number) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    const msg = new common.MissionItemInt();
-    msg.targetSystem = 1;
-    msg.targetComponent = 1;
-    msg.seq = index;
-    msg.frame = item.frame;
-    msg.command = item.command;
-    msg.current = index === 0 ? 1 : 0;
-    msg.autocontinue = 1;
-    msg.param1 = item.param1;
-    msg.param2 = item.param2;
-    msg.param3 = item.param3;
-    msg.param4 = item.param4;
-    msg.x = Number((item.lat * 1e7).toFixed(0));
-    msg.y = Number((item.lon * 1e7).toFixed(0));
-    msg.z = item.alt;
-    msg.missionType = 0;
-    await sendMsg(state.port, msg);
+  const msg = new common.MissionItemInt();
+  msg.targetSystem = 1;
+  msg.targetComponent = 1;
+  msg.seq = index;
+  msg.frame = item.frame;
+  msg.command = item.command;
+  msg.current = index === 0 ? 1 : 0;
+  msg.autocontinue = 1;
+  msg.param1 = item.param1;
+  msg.param2 = item.param2;
+  msg.param3 = item.param3;
+  msg.param4 = item.param4;
+  msg.x = Number((item.lat * 1e7).toFixed(0));
+  msg.y = Number((item.lon * 1e7).toFixed(0));
+  msg.z = item.alt;
+  msg.missionType = 0;
+  await sendMsg(state.port, msg);
 }
 
 async function clearAllMissionItems() {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
+  }
 
-    const msg = new common.MissionClearAll();
-    msg.targetSystem = 1;
-    msg.targetComponent = 1;
-    await sendMsg(state.port, msg);
+  const msg = new common.MissionClearAll();
+  msg.targetSystem = 1;
+  msg.targetComponent = 1;
+  await sendMsg(state.port, msg);
 }
 
 export interface MissionUploadResult {
@@ -791,102 +791,102 @@ export interface MissionUploadResult {
 // Every step has a timeout that resends, and an unanswered count gives up after
 // a few tries, so a lost packet cannot hang the upload.
 async function uploadMission(items: MissionItemInput[]): Promise<MissionUploadResult> {
-    if (!state.port || !state.reader) return { ok: false, message: 'No vehicle link.' };
-    if (items.length === 0) {
-        await clearAllMissionItems();
-        return { ok: true, message: 'Mission cleared.' };
-    }
+  if (!state.port || !state.reader) return { ok: false, message: 'No vehicle link.' };
+  if (items.length === 0) {
+    await clearAllMissionItems();
+    return { ok: true, message: 'Mission cleared.' };
+  }
 
-    return new Promise<MissionUploadResult>((resolve) => {
-        let settled = false;
-        let stepTimer: ReturnType<typeof setTimeout> | null = null;
-        let countTries = 0;
+  return new Promise<MissionUploadResult>((resolve) => {
+    let settled = false;
+    let stepTimer: ReturnType<typeof setTimeout> | null = null;
+    let countTries = 0;
 
-        const finish = (ok: boolean, message: string) => {
-            if (settled) return;
-            settled = true;
-            if (stepTimer) clearTimeout(stepTimer);
-            state.missionUpload = null;
-            resolve({ ok, message });
-        };
+    const finish = (ok: boolean, message: string) => {
+      if (settled) return;
+      settled = true;
+      if (stepTimer) clearTimeout(stepTimer);
+      state.missionUpload = null;
+      resolve({ ok, message });
+    };
 
-        const sendCount = () => {
-            countTries++;
-            sendMissionCount(items.length);
-            if (stepTimer) clearTimeout(stepTimer);
+    const sendCount = () => {
+      countTries++;
+      sendMissionCount(items.length);
+      if (stepTimer) clearTimeout(stepTimer);
             stepTimer = setTimeout(() => {
-                if (countTries >= MISSION_MAX_COUNT_TRIES) {
-                    finish(false, 'The vehicle did not request any mission item.');
-                } else {
-                    sendCount();
-                }
+          if (countTries >= MISSION_MAX_COUNT_TRIES) {
+            finish(false, 'The vehicle did not request any mission item.');
+          } else {
+            sendCount();
+          }
             }, MISSION_STEP_TIMEOUT_MS);
-        };
+    };
 
-        state.missionUpload = {
-            onEvent: (event) => {
-                const action = decideUploadAction(event, items.length);
-                if (action.kind === 'send') {
-                    void loadMissionItem(items[action.seq], action.seq);
-                    if (stepTimer) clearTimeout(stepTimer);
+    state.missionUpload = {
+      onEvent: (event) => {
+        const action = decideUploadAction(event, items.length);
+        if (action.kind === 'send') {
+          void loadMissionItem(items[action.seq], action.seq);
+          if (stepTimer) clearTimeout(stepTimer);
                     stepTimer = setTimeout(
                         () => finish(false, 'Timed out waiting for the vehicle to request the next item.'),
                         MISSION_STEP_TIMEOUT_MS
                     );
-                } else if (action.kind === 'done') {
-                    finish(true, 'The vehicle accepted the mission.');
-                } else {
-                    finish(false, action.reason);
-                }
-            }
-        };
+        } else if (action.kind === 'done') {
+          finish(true, 'The vehicle accepted the mission.');
+        } else {
+          finish(false, action.reason);
+        }
+      }
+    };
 
-        sendCount();
-    });
+    sendCount();
+  });
 }
 
 async function setPositionLocal(x: number, y: number, z: number) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
-    const msg = new common.SetPositionTargetLocalNed();
-
-    msg.timeBootMs = 0;
-    msg.targetSystem = 1;
-    msg.targetComponent = 1;
-    msg.coordinateFrame = 1; // MAV_FRAME_LOCAL_NED
-    // @ts-expect-error typeMask is declared readonly upstream but must be set per message
-    msg.typeMask = 0b011111111000; // ignore all but position
-    msg.x = x;
-    msg.y = y;
-    msg.z = z;
-    msg.yawRate = 0;
-    await sendMsg(state.port, msg);
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
   }
+  const msg = new common.SetPositionTargetLocalNed();
+
+  msg.timeBootMs = 0;
+  msg.targetSystem = 1;
+  msg.targetComponent = 1;
+  msg.coordinateFrame = 1; // MAV_FRAME_LOCAL_NED
+  // @ts-expect-error typeMask is declared readonly upstream but must be set per message
+  msg.typeMask = 0b011111111000; // ignore all but position
+  msg.x = x;
+  msg.y = y;
+  msg.z = z;
+  msg.yawRate = 0;
+  await sendMsg(state.port, msg);
+}
 
 // Commands a submarine's depth-hold target. Depth is an altitude below the
 // surface, so it goes as a global setpoint with lat/lon masked out: the sub
 // holds the commanded depth on its barometer without needing a horizontal
 // position. A positive depthM dives that many meters below the surface.
 async function setDepthGlobal(depthM: number) {
-    if (!state.port || !state.reader) {
-        state.online = false;
-        return;
-    }
-    const msg = new common.SetPositionTargetGlobalInt();
-    msg.timeBootMs = 0;
-    msg.targetSystem = 1;
-    msg.targetComponent = 1;
-    msg.coordinateFrame = 5; // MAV_FRAME_GLOBAL_INT
-    // @ts-expect-error typeMask is declared readonly upstream but must be set per message
-    msg.typeMask = 0b110111111011; // ignore all but altitude (depth)
-    msg.latInt = 0;
-    msg.lonInt = 0;
-    msg.alt = -depthM; // negative meters below the surface
-    msg.yawRate = 0;
-    await sendMsg(state.port, msg);
+  if (!state.port || !state.reader) {
+    state.online = false;
+    return;
   }
+  const msg = new common.SetPositionTargetGlobalInt();
+  msg.timeBootMs = 0;
+  msg.targetSystem = 1;
+  msg.targetComponent = 1;
+  msg.coordinateFrame = 5; // MAV_FRAME_GLOBAL_INT
+  // @ts-expect-error typeMask is declared readonly upstream but must be set per message
+  msg.typeMask = 0b110111111011; // ignore all but altitude (depth)
+  msg.latInt = 0;
+  msg.lonInt = 0;
+  msg.alt = -depthM; // negative meters below the surface
+  msg.yawRate = 0;
+  await sendMsg(state.port, msg);
+}
 
 // Sends a GUIDED air vehicle to a target altitude above home while holding its
 // current horizontal position. A plane acts on a global destination, not the

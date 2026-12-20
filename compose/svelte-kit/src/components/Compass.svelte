@@ -1,7 +1,7 @@
 <script lang="ts">
   import { mavLocationStore } from '../stores/mavlinkStore';
   import { smoothHeadingStore } from '../lib/smooth-telemetry';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   interface Props {
     mavLocation?: L.LatLng | { lat: number; lng: number };

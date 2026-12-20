@@ -1,4 +1,4 @@
-import type { AirspaceZone } from '$lib/safety';
+import type { AirspaceZone } from '#lib/safety.ts';
 
 // Keyless national UAS-geo-zone feeds for the European states this station
 // covers. Each returns GeoJSON for a bounding box with no API key, so an

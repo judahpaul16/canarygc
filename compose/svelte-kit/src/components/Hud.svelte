@@ -12,7 +12,7 @@
     smoothAltitudeStore,
     smoothSpeedStore
   } from '../lib/smooth-telemetry';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { compact = false, transparent = false }: { compact?: boolean; transparent?: boolean } =
     $props();

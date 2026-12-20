@@ -1,9 +1,9 @@
-import { lucia, secureCookie, ARGON2_OPTIONS } from "$lib/server/auth";
+import { lucia, secureCookie, ARGON2_OPTIONS } from "#lib/server/auth.ts";
 import { generateId } from "lucia";
 import { hash } from "@node-rs/argon2";
-import { db } from "$lib/server/db";
+import { db } from "#lib/server/db.ts";
 import type { RequestHandler } from '@sveltejs/kit';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const USERNAME_MIN = 3;
 const USERNAME_MAX = 31;

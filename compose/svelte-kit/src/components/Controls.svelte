@@ -6,7 +6,7 @@
   import { isSubmarine, isGroundOrSurface, isPlane } from '../lib/flight-modes';
   import { applyMaxSpeed, goToVertical, verticalStep, yawStep, YAW_STEP_DEG, ALTITUDE_STEP_M } from '../lib/vehicle-nudges';
   import { gamepadActiveStore, toggleGamepad } from '../lib/gamepad-session';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let maxSpeed: string = $state('');
   let altitudeSetPoint: string = $state('');

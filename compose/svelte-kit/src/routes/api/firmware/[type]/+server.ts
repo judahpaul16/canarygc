@@ -9,7 +9,7 @@ import {
 	flashHex,
 	flashAutopilot,
 	betaflightBuildHex
-} from '$lib/server/firmware';
+} from '#lib/server/firmware.ts';
 
 export const GET: RequestHandler = async (event): Promise<Response> => {
 	const loaders: Record<string, () => Promise<unknown>> = {

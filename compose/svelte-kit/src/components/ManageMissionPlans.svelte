@@ -14,7 +14,7 @@
   import { readMissionFile } from "../lib/mission-import";
   import { toQgcWpl } from "../lib/mission-export";
   import { onMount } from "svelte";
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   interface Props {
     title?: string;

@@ -5,8 +5,17 @@
 // high, the same order a transmitter arm switch follows. Stick flying needs no
 // GPS or position estimate, so this is how a no-GPS Betaflight or INAV craft flies
 // from the station.
-import { building } from '$app/environment';
-import { sendRawRc, ensureMspReceiver, readModeConfig, setModeRange, mspConfigured, setRcOverrideActive } from './msp';
+import { building } from '$app/env';
+
+import {
+	sendRawRc,
+	ensureMspReceiver,
+	readModeConfig,
+	setModeRange,
+	mspConfigured,
+	setRcOverrideActive
+} from './msp';
+
 import { resolveArmChannel, buildManualRcFrame, type ArmChannel } from '../inav-mission';
 import { DEFAULT_GUIDANCE_CONFIG } from '../msp-guidance';
 
@@ -22,7 +31,7 @@ interface ManualSession {
 }
 
 const g = globalThis as typeof globalThis & { __canarygcMspManual?: ManualSession };
-const session: ManualSession = (g.__canarygcMspManual ??= { active: false, arm: null, startedAt: 0 });
+const session: ManualSession = g.__canarygcMspManual ??= { active: false, arm: null, startedAt: 0 };
 
 // Prepares the board for station flight: makes MSP the receiver so the sticks
 // reach the flight controller, then resolves (or assigns) the aux channel that
@@ -53,7 +62,7 @@ export async function startMspManual(): Promise<{ ok: boolean; message: string }
 // channel settles low, then holds high so the craft arms once throttle is low.
 export async function sendMspManualFrame(frame: { x: number; y: number; z: number; r: number }): Promise<void> {
 	const g = DEFAULT_GUIDANCE_CONFIG;
-	const stick = (v: number, sign: number) => g.centerUs + sign * Math.max(-500, Math.min(500, (v / 1000) * 500));
+	const stick = (v: number, sign: number) => g.centerUs + sign * Math.max(-500, Math.min(500, v / 1000 * 500));
 	const roll = stick(frame.y, g.rollSign);
 	const pitch = stick(frame.x, g.pitchSign);
 	const yaw = stick(frame.r, g.yawSign);

@@ -18,7 +18,7 @@ import {
     logs,
     latestHeartbeat,
     forceReconnect
-} from '$lib/server/mavlink';
+} from '#lib/server/mavlink.ts';
 
 export const POST: RequestHandler = async (event): Promise<Response> => {
     switch (event.params.type) {
@@ -112,7 +112,7 @@ export const POST: RequestHandler = async (event): Promise<Response> => {
             const actions = event.request.headers.get('actions');
             if (!actions) return new Response('Mission actions not provided', { status: 400 });
             try {
-                const items = JSON.parse(actions) as import('$lib/server/mavlink').MissionItemInput[];
+                const items = JSON.parse(actions) as import('#lib/server/mavlink.ts').MissionItemInput[];
                 const result = await uploadMission(items);
                 return new Response(result.message, { status: result.ok ? 200 : 502 });
             } catch (err) {

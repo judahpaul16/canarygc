@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { notify, showModal } from '../../lib/overlays';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import Select from '../../components/Select.svelte';
 
   interface FcIdentity { variant: string; firmware: string; version: string; apiVersion: string; boardIdentifier: string; targetName: string; boardName: string; }

@@ -55,15 +55,19 @@
   import ThreeDMap from './3DMap.svelte';
   import type * as pkg from 'maplibre-gl';
   import { ACTION_TYPES, ACTION_MARKERS } from '../lib/mission-icons';
+  import { darkModeStore, mavIconStore } from '../stores/customizationStore';
 
   import {
-    darkModeStore,
-    mavIconStore,
-  } from '../stores/customizationStore';
-  import { mapWindowStore, mapShellStore, mapPanelStore, mapFullscreenStore, type MapRect } from '../stores/mapStore';
+    mapWindowStore,
+    mapShellStore,
+    mapPanelStore,
+    mapFullscreenStore,
+    type MapRect
+  } from '../stores/mapStore';
+
   import { loggedInStore } from '../stores/authStore';
   import { trafficStore, trafficThreatsStore, showTrafficStore, upsertTraffic, type TrafficContact } from '../stores/trafficStore';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import 'leaflet/dist/leaflet.css';
 
   interface Props {
@@ -212,8 +216,8 @@
   function triggerLockPulse() {
     lockPulse = false;
     clearTimeout(lockPulseTimer);
-    requestAnimationFrame(() => (lockPulse = true));
-    lockPulseTimer = setTimeout(() => (lockPulse = false), 1200);
+    requestAnimationFrame(() => lockPulse = true);
+    lockPulseTimer = setTimeout(() => lockPulse = false, 1200);
   }
 
   // The 3D map bumps this when a locked view is dragged; the shared lock
@@ -386,7 +390,9 @@
   // a parked vehicle sends no location update to recenter through the marker
   // path. Repaint once the new page's layout has painted, and again after the
   // grid settles, so the window centers on the vehicle from its live rect.
-  afterNavigate(() => {
+  afterNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
+
     requestAnimationFrame(() => requestAnimationFrame(repaintForSize));
   });
   // The container is fixed full-viewport and always visible (unlike #map, which
@@ -553,8 +559,8 @@
     updateLocationDisplay(mavLocation);
 
     // Subscribe to MAV location changes
-    mavLocationStore.subscribe(location => {
-        updateLocationDisplay(location);
+    mavLocationStore.subscribe((location) => {
+      updateLocationDisplay(location);
     });
 
     // A single click inspects (combined popup); a double-click adds a waypoint,
@@ -619,11 +625,15 @@
   // needs one, and the takeoff check only counts the visible rows.
   function appendToPlan(items: MissionPlanActions[number][], anchor: L.LatLng) {
     const current = get(missionPlanActionsStore);
-    const ordered = Object.keys(current)
-      .map(Number)
-      .sort((a, b) => a - b)
-      .map((i) => current[i]);
-    const blank = { notes: '', param1: null, param2: null, param3: null, param4: null };
+    const ordered = Object.keys(current).map(Number).sort((a, b) => a - b).map((i) => current[i]);
+
+    const blank = {
+      notes: '',
+      param1: null,
+      param2: null,
+      param3: null,
+      param4: null
+    };
 
     const mav = get(mavLocationStore);
     const lat = mav && 'lat' in mav && mav.lat !== 0 ? mav.lat : anchor.lat;
@@ -687,14 +697,16 @@
         color: '#f5c518',
         weight: 2,
         fillOpacity: 0.9,
-        ...(renderer ? { renderer } : {})
+        ...renderer ? { renderer } : {}
       }).addTo(group);
     }
     if (corners.length >= 2) {
-      L.polyline(
-        corners.map((c) => [c.lat, c.lon] as [number, number]),
-        { color: '#f5c518', dashArray: '6 6', weight: 2, ...(renderer ? { renderer } : {}) }
-      ).addTo(group);
+      L.polyline(corners.map((c) => [c.lat, c.lon] as [number, number]), {
+        color: '#f5c518',
+        dashArray: '6 6',
+        weight: 2,
+        ...renderer ? { renderer } : {}
+      }).addTo(group);
     }
     group.addTo(leafletMap);
     patternPreviewLayer = group;
@@ -1042,7 +1054,7 @@
           color: airspaceColor(zone),
           weight: 1,
           fillOpacity: 0.12,
-          ...(renderer ? { renderer } : {})
+          ...renderer ? { renderer } : {}
         }).addTo(group);
       }
     }
@@ -1076,7 +1088,7 @@
         weight: 3,
         dashArray: '6 4',
         fillOpacity: 0.28,
-        ...(renderer ? { renderer } : {})
+        ...renderer ? { renderer } : {}
       }).addTo(group);
     }
     group.addTo(leafletMap);
@@ -1265,7 +1277,7 @@
           color: ceilingColor(cell.ceilingFt),
           weight: 0.5,
           fillOpacity: 0.22,
-          ...(renderer ? { renderer } : {})
+          ...renderer ? { renderer } : {}
         }).addTo(group);
       }
     }
@@ -1299,7 +1311,7 @@
 
   function toggleFullScreen(element: HTMLElement) {
     if (!document.fullscreenElement) {
-      element.requestFullscreen().catch(err => {
+      element.requestFullscreen().catch((err) => {
         showModal({
           title: m.common_error(),
           content: m.lf_fullscreen_error({ message: err.message, name: err.name }),
@@ -1333,7 +1345,7 @@
     });
     markers.clear();
 
-    polylines.forEach(polyline => {
+    polylines.forEach((polyline) => {
       if (leafletMap?.hasLayer(polyline)) {
         leafletMap.removeLayer(polyline);
       }
@@ -1348,12 +1360,12 @@
   }
 
   function removeConnectedPolylines(index: number) {
-    const connectedKeys = Array.from(polylines.keys()).filter(key => {
+    const connectedKeys = Array.from(polylines.keys()).filter((key) => {
       const [startIndex, endIndex] = key.split('-').map(Number);
       return startIndex === index || endIndex === index;
     });
 
-    connectedKeys.forEach(key => {
+    connectedKeys.forEach((key) => {
       const polyline = polylines.get(key);
       if (polyline) {
         if (leafletMap?.hasLayer(polyline)) {
@@ -1383,7 +1395,7 @@
     const points: PathPoint[] = via && via.length >= 2 ? via : [start, end];
     const latlngs: L.LatLngExpression[] = points.map((p) => [p.lat, p.lng]);
     const renderer = paneRenderer('mission', '590');
-    const polyline = L.polyline(latlngs, { color: 'red', ...(renderer ? { renderer } : {}) });
+    const polyline = L.polyline(latlngs, { color: 'red', ...renderer ? { renderer } : {} });
     leafletMap?.addLayer(polyline);
     polylines.set(key, polyline);
   }
@@ -1444,7 +1456,7 @@
     }
 
     // Clear existing polylines before recalculating
-    polylines.forEach(polyline => {
+    polylines.forEach((polyline) => {
       if (leafletMap?.hasLayer(polyline)) {
         leafletMap.removeLayer(polyline);
       }
@@ -1569,16 +1581,15 @@
     ];
     if (!mavLegLine) {
       const renderer = paneRenderer('mission', '590');
-      mavLegLine = L.polyline(points, { color: 'red', ...(renderer ? { renderer } : {}) }).addTo(
-        leafletMap
-      );
+
+      mavLegLine = L.polyline(points, { color: 'red', ...renderer ? { renderer } : {} }).addTo(leafletMap);
     } else {
       mavLegLine.setLatLngs(points);
     }
     // The store write makes the hidden MapLibre map re-tessellate its mission
     // source, so it fires per raw fix while the leg polyline above glides per
     // smoothed tick.
-    const raw = (get(mavLocationStore) as L.LatLng | null) ?? mav;
+    const raw = get(mavLocationStore) as L.LatLng | null ?? mav;
     const key = `${raw.lat},${raw.lng},${targetLatLng.lat},${targetLatLng.lng}:${planPathsRev}`;
     if (key === mavLegKey) return;
     mavLegKey = key;
@@ -1747,6 +1758,404 @@
     return () => clearInterval(timer);
   });
 </script>
+
+<div
+  class="map-container"
+  class:fs={isFullscreen}
+  class:passive={!win && !isFullscreen}
+  class:mini={!isFullscreen && win !== null && !win.overlay}
+  style="--wt: {win?.top ?? 0}px; --wl: {win?.left ?? 0}px; --ww: {win?.width ?? 0}px; --wh: {win?.height ?? 0}px;"
+>
+  <div
+    id={id !== null ? id : 'map'}
+    class="relative h-full z-0"
+  ></div>
+
+  <ThreeDMap onFeatureClick={openCombinedPopup3D} />
+
+  {#if !isFullscreen && win}
+    <div
+      class="dim"
+      style="top:0; left:0; right:0; height:{win.top}px;"
+    ></div>
+
+    <div
+      class="dim"
+      style="top:{win.top + win.height}px; left:0; right:0; bottom:0;"
+    ></div>
+
+    <div
+      class="dim"
+      style="top:{win.top}px; left:0; width:{win.left}px; height:{win.height}px;"
+    ></div>
+
+    <div
+      class="dim"
+      style="top:{win.top}px; left:{win.left + win.width}px; right:0; height:{win.height}px;"
+    ></div>
+  {/if}
+
+  {#each shellPieces as p, i (i)}
+    <div
+      class="shell-piece"
+      style="top:{p.top}px; left:{p.left}px; width:{p.width}px; height:{p.height}px; border-radius:{p.radius};"
+    ></div>
+  {/each}
+
+  {#each panelPieces as p, i (i)}
+    <div
+      class="panel-piece"
+      style="top:{p.top}px; left:{p.left}px; width:{p.width}px; height:{p.height}px; border-radius:{p.radius};"
+    ></div>
+  {/each}
+
+  {#if !isFullscreen && win}
+    <div
+      class="corner corner-win"
+      style={cornerStyle(win.top, win.left, SURFACE_R, '100% 100%', winCornerColor)}
+    ></div>
+
+    <div
+      class="corner corner-win"
+      style={cornerStyle(win.top, win.left + win.width - SURFACE_R, SURFACE_R, '0% 100%', winCornerColor)}
+    ></div>
+
+    <div
+      class="corner corner-win"
+      style={cornerStyle(win.top + win.height - SURFACE_R, win.left, SURFACE_R, '100% 0%', winCornerColor)}
+    ></div>
+
+    <div
+      class="corner corner-win"
+      style={cornerStyle(win.top + win.height - SURFACE_R, win.left + win.width - SURFACE_R, SURFACE_R, '0% 0%', winCornerColor)}
+    ></div>
+  {/if}
+
+  {#if isFullscreen || win}
+    <div class="window-frame">
+      <div
+        class="map-controls absolute top-2.5 right-2.5 z-1 flex flex-col gap-2"
+      >
+        <button
+          class="map-btn"
+          aria-label={m.map_toggle_fullscreen()}
+          data-tip={isFullscreen ? m.map_exit_fullscreen() : m.map_enter_fullscreen()}
+          data-tip-pos="left"
+          onclick={handleFullScreen}
+        ><i class="fas fa-expand"></i></button>
+
+        <button
+          class="map-btn {lockPulse ? 'lock-pulse' : ''}"
+          aria-label={m.map_toggle_lock()}
+          data-tip={lockView ? m.map_unlock() : m.map_lock()}
+          data-tip-pos="left"
+          onclick={toggleLockView}
+        >
+          <i
+            class="fas {lockView ? 'fa-lock text-[#f5c518]' : 'fa-lock-open'}"
+          ></i>
+        </button>
+
+        {#if !hideOverlay}
+          <button
+            class="map-btn"
+            aria-label={m.map_toggle_airspace()}
+            data-tip={$showAirspaceStore ? m.map_airspace_hide() : m.map_airspace_show()}
+            data-tip-pos="left"
+            onclick={toggleAirspace}
+          >
+            <i
+              class="fas fa-tower-broadcast {$showAirspaceStore ? 'text-[#f24e4e]' : ''}"
+            ></i>
+          </button>
+
+          <button
+            class="map-btn"
+            aria-label={m.map_toggle_ceiling()}
+            data-tip={$showCeilingsStore ? m.map_ceiling_hide() : m.map_ceiling_show()}
+            data-tip-pos="left"
+            onclick={toggleCeilings}
+          >
+            <i
+              class="fas fa-border-all {$showCeilingsStore ? 'text-[#22c55e]' : ''}"
+            ></i>
+          </button>
+
+          <button
+            class="map-btn"
+            aria-label={m.map_toggle_obstacles()}
+            data-tip={$showObstaclesStore ? m.map_obstacles_hide() : m.map_obstacles_show()}
+            data-tip-pos="left"
+            onclick={toggleObstacles}
+          >
+            <i
+              class="fas fa-tower-observation {$showObstaclesStore ? 'text-[#f97316]' : ''}"
+            ></i>
+          </button>
+
+          <button
+            class="map-btn"
+            aria-label={m.map_toggle_traffic()}
+            data-tip={$showTrafficStore ? m.map_traffic_hide() : m.map_traffic_show()}
+            data-tip-pos="left"
+            onclick={toggleTraffic}
+          >
+            <i
+              class="fas fa-plane {$showTrafficStore ? 'text-[#38bdf8]' : ''}"
+            ></i>
+          </button>
+        {/if}
+      </div>
+
+      <label
+        id="map-toggle"
+        class="flex justify-center cursor-pointer my-2 absolute top-1 right-2 left-2 w-fit m-auto rounded-3xl p-2 pl-3 text-sm items-center"
+        style={!hideOverlay ? 'display: flex;' : 'display: none;'}
+      >
+        <input
+          type="checkbox"
+          value=""
+          class="sr-only peer"
+          onclick={toggleMap}
+        />
+
+        <span class="text-white flex items-center gap-2">
+          <i class="fas fa-map"></i>
+
+          <span>
+            {mapType === '3D'
+              ? m.map_type_3d()
+              : mapType === 'OpenStreetMap' ? m.map_type_streets() : mapType}
+          </span>
+        </span>
+
+        <div
+          class="relative w-16 h-6 ml-3 rounded-full transition-colors peer-focus:outline-hidden"
+          class:bg-blue-500={mapType === 'OpenStreetMap'}
+          class:bg-green-500={mapType === 'Satellite'}
+          class:bg-purple-500={mapType === '3D'}
+        >
+          <div
+            class="absolute top-[2px] left-[2px] bg-white rounded-full h-5 w-5 transition-all duration-300"
+            style:transform={mapType === 'OpenStreetMap'
+              ? 'translateX(0)'
+              : mapType === 'Satellite' ? 'translateX(100%)' : 'translateX(200%)'}
+          ></div>
+        </div>
+      </label>
+
+      <div
+        id="location-display"
+        class="text-black text-sm"
+        style={!hideOverlay ? 'display: block;' : 'display: none;'}
+      ></div>
+
+      {#if isFullscreen}
+        <div class="docks">
+          <div
+            class="dock-slot dock-stats"
+            use:draggable={{
+              handle: '.dock-head',
+              initial: panelPos('dock.stats'),
+              onEnd: (p) => savePanelPos('dock.stats', p)
+            }}
+          >
+            {#if statsDockOpen}
+              <div class="dock-panel">
+                <div class="dock-head">
+                  <span><i class="fas fa-gauge-high"></i>{m.map_stats()}</span>
+
+                  <button
+                    class="dock-min"
+                    aria-label={m.map_min_stats()}
+                    data-tip={m.common_minimize()}
+                    data-tip-pos="left"
+                    onclick={() => statsDockOpen = false}
+                  ><i class="fas fa-chevron-down"></i></button>
+                </div>
+
+                <div class="stats-body"><Stats /></div>
+              </div>
+            {:else}
+              <button
+                class="dock-pill"
+                aria-label={m.map_show_stats()}
+                onclick={openStatsDock}
+              >
+                <i class="fas fa-gauge-high"></i><span>{m.map_stats()}</span><i class="fas fa-chevron-up chev"></i>
+              </button>
+            {/if}
+          </div>
+
+          <div
+            class="dock-slot dock-feed"
+            use:draggable={{
+              handle: '.dock-head',
+              initial: panelPos('dock.feed'),
+              onEnd: (p) => savePanelPos('dock.feed', p)
+            }}
+          >
+            {#if feedDockOpen}
+              <div class="dock-panel">
+                <div class="dock-head">
+                  <span><i class="fas fa-video"></i>{m.map_live_feed()}</span>
+
+                  <button
+                    class="dock-min"
+                    aria-label={m.map_min_feed()}
+                    data-tip={m.common_minimize()}
+                    data-tip-pos="left"
+                    onclick={() => feedDockOpen = false}
+                  ><i class="fas fa-chevron-down"></i></button>
+                </div>
+
+                <div class="feed-body"><LiveFeed compact /></div>
+              </div>
+            {:else}
+              <button
+                class="dock-pill"
+                aria-label={m.map_show_feed()}
+                onclick={openFeedDock}
+              >
+                <i class="fas fa-video"></i><span>{m.map_live_feed()}</span><i class="fas fa-chevron-up chev"></i>
+              </button>
+            {/if}
+          </div>
+
+          <div
+            class="dock-slot dock-control"
+            use:draggable={{
+              handle: '.dock-head',
+              initial: panelPos('dock.control'),
+              onEnd: (p) => savePanelPos('dock.control', p)
+            }}
+          >
+            {#if controlDockOpen}
+              <div class="dock-panel">
+                <div class="dock-head">
+                  <span>
+                    <i class="fas fa-gamepad"></i>{m.map_manual_control()}
+                  </span>
+
+                  <div class="flex items-center gap-1">
+                    <button
+                      class="dock-min"
+                      aria-label={m.map_toggle_gamepad()}
+                      data-tip={gamepadActive ? m.map_stop_gamepad() : m.map_fly_gamepad()}
+                      onclick={toggleGamepad}
+                    >
+                      <i
+                        class="fas fa-gamepad {gamepadActive ? 'text-[#61cd89]' : ''}"
+                      ></i>
+                    </button>
+
+                    <button
+                      class="dock-min"
+                      aria-label={m.map_min_manual()}
+                      data-tip={m.common_minimize()}
+                      data-tip-pos="left"
+                      onclick={() => controlDockOpen = false}
+                    ><i class="fas fa-chevron-down"></i></button>
+                  </div>
+                </div>
+
+                <div class="control-body">
+                  <div class="control-col">
+                    <button
+                      class="ctl-btn"
+                      aria-label={m.map_altitude_up()}
+                      data-tip={m.map_climb({ step: ALTITUDE_STEP_M })}
+                      data-tip-pos="right"
+                      onclick={() => verticalStep(true, ALTITUDE_STEP_M)}
+                    ><i class="fas fa-arrow-up"></i></button>
+
+                    <button
+                      class="ctl-btn"
+                      aria-label={m.map_altitude_down()}
+                      data-tip={m.map_descend({ step: ALTITUDE_STEP_M })}
+                      data-tip-pos="right"
+                      onclick={() => verticalStep(false, ALTITUDE_STEP_M)}
+                    ><i class="fas fa-arrow-down"></i></button>
+                  </div>
+
+                  {#if !plane}
+                    <DPad />
+                  {/if}
+
+                  {#if !noHeadingTarget}
+                    <div class="control-col">
+                      <button
+                        class="ctl-btn"
+                        aria-label={m.controls_yaw_left()}
+                        data-tip={m.map_yaw_left({ step: YAW_STEP_DEG })}
+                        data-tip-pos="left"
+                        onclick={() => yawStep(-1)}
+                      ><i class="fas fa-rotate-left"></i></button>
+
+                      <button
+                        class="ctl-btn"
+                        aria-label={m.controls_yaw_right()}
+                        data-tip={m.map_yaw_right({ step: YAW_STEP_DEG })}
+                        data-tip-pos="left"
+                        onclick={() => yawStep(1)}
+                      ><i class="fas fa-rotate-right"></i></button>
+                    </div>
+                  {/if}
+
+                  {#if plane}
+                    <div class="ctl-fields">
+                      <label class="ctl-field">
+                        <span>{m.map_max_speed()}</span>
+
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="10"
+                          bind:value={dockMaxSpeed}
+                        />
+                      </label>
+
+                      <label class="ctl-field">
+                        <span>{m.map_go_to_altitude()}</span>
+
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="100"
+                          bind:value={dockAltitude}
+                        />
+                      </label>
+
+                      <button class="ctl-set" onclick={applyDockTargets}>{m.map_set()}</button>
+                    </div>
+                  {/if}
+                </div>
+              </div>
+            {:else}
+              <button
+                class="dock-pill"
+                aria-label={m.map_show_manual()}
+                onclick={openControlDock}
+              >
+                <i class="fas fa-gamepad"></i><span>Manual control</span><i class="fas fa-chevron-up chev"></i>
+              </button>
+            {/if}
+          </div>
+
+          <div
+            class="dock-slot dock-compass"
+            use:draggable={{
+              initial: panelPos('dock.compass'),
+              onEnd: (p) => savePanelPos('dock.compass', p)
+            }}
+          ><Compass compact /></div>
+        </div>
+      {/if}
+    </div>
+  {:else}
+    <div class="dim-full"></div>
+  {/if}
+</div>
 
 <style lang="css">
   .map-container {
@@ -2322,184 +2731,3 @@
     }
   }
 </style>
-
-<div
-  class="map-container"
-  class:fs={isFullscreen}
-  class:passive={!win && !isFullscreen}
-  class:mini={!isFullscreen && win !== null && !win.overlay}
-  style="--wt: {win?.top ?? 0}px; --wl: {win?.left ?? 0}px; --ww: {win?.width ?? 0}px; --wh: {win?.height ?? 0}px;"
->
-  <div id={id !== null ? id : 'map'} class="relative h-full z-0"></div>
-  <ThreeDMap onFeatureClick={openCombinedPopup3D} />
-  {#if !isFullscreen && win}
-    <div class="dim" style="top:0; left:0; right:0; height:{win.top}px;"></div>
-    <div class="dim" style="top:{win.top + win.height}px; left:0; right:0; bottom:0;"></div>
-    <div class="dim" style="top:{win.top}px; left:0; width:{win.left}px; height:{win.height}px;"></div>
-    <div class="dim" style="top:{win.top}px; left:{win.left + win.width}px; right:0; height:{win.height}px;"></div>
-  {/if}
-  {#each shellPieces as p, i (i)}
-    <div
-      class="shell-piece"
-      style="top:{p.top}px; left:{p.left}px; width:{p.width}px; height:{p.height}px; border-radius:{p.radius};"
-    ></div>
-  {/each}
-  {#each panelPieces as p, i (i)}
-    <div
-      class="panel-piece"
-      style="top:{p.top}px; left:{p.left}px; width:{p.width}px; height:{p.height}px; border-radius:{p.radius};"
-    ></div>
-  {/each}
-  {#if !isFullscreen && win}
-    <div class="corner corner-win" style={cornerStyle(win.top, win.left, SURFACE_R, '100% 100%', winCornerColor)}></div>
-    <div class="corner corner-win" style={cornerStyle(win.top, win.left + win.width - SURFACE_R, SURFACE_R, '0% 100%', winCornerColor)}></div>
-    <div class="corner corner-win" style={cornerStyle(win.top + win.height - SURFACE_R, win.left, SURFACE_R, '100% 0%', winCornerColor)}></div>
-    <div class="corner corner-win" style={cornerStyle(win.top + win.height - SURFACE_R, win.left + win.width - SURFACE_R, SURFACE_R, '0% 0%', winCornerColor)}></div>
-  {/if}
-  {#if isFullscreen || win}
-    <div class="window-frame">
-  <div class="map-controls absolute top-2.5 right-2.5 z-1 flex flex-col gap-2">
-    <button class="map-btn" aria-label={m.map_toggle_fullscreen()} data-tip={isFullscreen ? m.map_exit_fullscreen() : m.map_enter_fullscreen()} data-tip-pos="left" onclick={handleFullScreen}>
-      <i class="fas fa-expand"></i>
-    </button>
-    <button class="map-btn {lockPulse ? 'lock-pulse' : ''}" aria-label={m.map_toggle_lock()} data-tip={lockView ? m.map_unlock() : m.map_lock()} data-tip-pos="left" onclick={toggleLockView}>
-      <i class="fas {lockView ? 'fa-lock text-[#f5c518]' : 'fa-lock-open'}"></i>
-    </button>
-    {#if !hideOverlay}
-      <button class="map-btn" aria-label={m.map_toggle_airspace()} data-tip={$showAirspaceStore ? m.map_airspace_hide() : m.map_airspace_show()} data-tip-pos="left" onclick={toggleAirspace}>
-        <i class="fas fa-tower-broadcast {$showAirspaceStore ? 'text-[#f24e4e]' : ''}"></i>
-      </button>
-      <button class="map-btn" aria-label={m.map_toggle_ceiling()} data-tip={$showCeilingsStore ? m.map_ceiling_hide() : m.map_ceiling_show()} data-tip-pos="left" onclick={toggleCeilings}>
-        <i class="fas fa-border-all {$showCeilingsStore ? 'text-[#22c55e]' : ''}"></i>
-      </button>
-      <button class="map-btn" aria-label={m.map_toggle_obstacles()} data-tip={$showObstaclesStore ? m.map_obstacles_hide() : m.map_obstacles_show()} data-tip-pos="left" onclick={toggleObstacles}>
-        <i class="fas fa-tower-observation {$showObstaclesStore ? 'text-[#f97316]' : ''}"></i>
-      </button>
-      <button class="map-btn" aria-label={m.map_toggle_traffic()} data-tip={$showTrafficStore ? m.map_traffic_hide() : m.map_traffic_show()} data-tip-pos="left" onclick={toggleTraffic}>
-        <i class="fas fa-plane {$showTrafficStore ? 'text-[#38bdf8]' : ''}"></i>
-      </button>
-    {/if}
-  </div>
-  <label id="map-toggle" class="flex justify-center cursor-pointer my-2 absolute top-1 right-2 left-2 w-fit m-auto rounded-3xl p-2 pl-3 text-sm items-center" style={!hideOverlay ? 'display: flex;' : 'display: none;'}>
-    <input type="checkbox" value="" class="sr-only peer" onclick={toggleMap}>
-    <span class="text-white flex items-center gap-2">
-      <i class="fas fa-map"></i>
-      <span>{mapType === '3D' ? m.map_type_3d() : mapType === 'OpenStreetMap' ? m.map_type_streets() : mapType}</span>
-    </span>
-    <div class="relative w-16 h-6 ml-3 rounded-full transition-colors peer-focus:outline-hidden" class:bg-blue-500={mapType === 'OpenStreetMap'} class:bg-green-500={mapType === 'Satellite'} class:bg-purple-500={mapType === '3D'}>
-      <div class="absolute top-[2px] left-[2px] bg-white rounded-full h-5 w-5 transition-all duration-300" style:transform={mapType === 'OpenStreetMap' ? 'translateX(0)' : mapType === 'Satellite' ? 'translateX(100%)' : 'translateX(200%)'}></div>
-    </div>
-  </label>
-  <div id="location-display" class="text-black text-sm" style={!hideOverlay ? 'display: block;' : 'display: none;'}></div>
-
-  {#if isFullscreen}
-    <div class="docks">
-      <div class="dock-slot dock-stats" use:draggable={{ handle: '.dock-head', initial: panelPos('dock.stats'), onEnd: (p) => savePanelPos('dock.stats', p) }}>
-        {#if statsDockOpen}
-          <div class="dock-panel">
-            <div class="dock-head">
-              <span><i class="fas fa-gauge-high"></i>{m.map_stats()}</span>
-              <button class="dock-min" aria-label={m.map_min_stats()} data-tip={m.common_minimize()} data-tip-pos="left" onclick={() => (statsDockOpen = false)}>
-                <i class="fas fa-chevron-down"></i>
-              </button>
-            </div>
-            <div class="stats-body"><Stats /></div>
-          </div>
-        {:else}
-          <button class="dock-pill" aria-label={m.map_show_stats()} onclick={openStatsDock}>
-            <i class="fas fa-gauge-high"></i><span>{m.map_stats()}</span><i class="fas fa-chevron-up chev"></i>
-          </button>
-        {/if}
-      </div>
-
-      <div class="dock-slot dock-feed" use:draggable={{ handle: '.dock-head', initial: panelPos('dock.feed'), onEnd: (p) => savePanelPos('dock.feed', p) }}>
-        {#if feedDockOpen}
-          <div class="dock-panel">
-            <div class="dock-head">
-              <span><i class="fas fa-video"></i>{m.map_live_feed()}</span>
-              <button class="dock-min" aria-label={m.map_min_feed()} data-tip={m.common_minimize()} data-tip-pos="left" onclick={() => (feedDockOpen = false)}>
-                <i class="fas fa-chevron-down"></i>
-              </button>
-            </div>
-            <div class="feed-body"><LiveFeed compact /></div>
-          </div>
-        {:else}
-          <button class="dock-pill" aria-label={m.map_show_feed()} onclick={openFeedDock}>
-            <i class="fas fa-video"></i><span>{m.map_live_feed()}</span><i class="fas fa-chevron-up chev"></i>
-          </button>
-        {/if}
-      </div>
-
-      <div class="dock-slot dock-control" use:draggable={{ handle: '.dock-head', initial: panelPos('dock.control'), onEnd: (p) => savePanelPos('dock.control', p) }}>
-        {#if controlDockOpen}
-          <div class="dock-panel">
-            <div class="dock-head">
-              <span><i class="fas fa-gamepad"></i>{m.map_manual_control()}</span>
-              <div class="flex items-center gap-1">
-                <button
-                  class="dock-min"
-                  aria-label={m.map_toggle_gamepad()}
-                  data-tip={gamepadActive ? m.map_stop_gamepad() : m.map_fly_gamepad()}
-                  onclick={toggleGamepad}
-                >
-                  <i class="fas fa-gamepad {gamepadActive ? 'text-[#61cd89]' : ''}"></i>
-                </button>
-                <button class="dock-min" aria-label={m.map_min_manual()} data-tip={m.common_minimize()} data-tip-pos="left" onclick={() => (controlDockOpen = false)}>
-                  <i class="fas fa-chevron-down"></i>
-                </button>
-              </div>
-            </div>
-            <div class="control-body">
-              <div class="control-col">
-                <button class="ctl-btn" aria-label={m.map_altitude_up()} data-tip={m.map_climb({ step: ALTITUDE_STEP_M })} data-tip-pos="right" onclick={() => verticalStep(true, ALTITUDE_STEP_M)}>
-                  <i class="fas fa-arrow-up"></i>
-                </button>
-                <button class="ctl-btn" aria-label={m.map_altitude_down()} data-tip={m.map_descend({ step: ALTITUDE_STEP_M })} data-tip-pos="right" onclick={() => verticalStep(false, ALTITUDE_STEP_M)}>
-                  <i class="fas fa-arrow-down"></i>
-                </button>
-              </div>
-              {#if !plane}
-              <DPad />
-              {/if}
-              {#if !noHeadingTarget}
-              <div class="control-col">
-                <button class="ctl-btn" aria-label={m.controls_yaw_left()} data-tip={m.map_yaw_left({ step: YAW_STEP_DEG })} data-tip-pos="left" onclick={() => yawStep(-1)}>
-                  <i class="fas fa-rotate-left"></i>
-                </button>
-                <button class="ctl-btn" aria-label={m.controls_yaw_right()} data-tip={m.map_yaw_right({ step: YAW_STEP_DEG })} data-tip-pos="left" onclick={() => yawStep(1)}>
-                  <i class="fas fa-rotate-right"></i>
-                </button>
-              </div>
-              {/if}
-              {#if plane}
-              <div class="ctl-fields">
-                <label class="ctl-field">
-                  <span>{m.map_max_speed()}</span>
-                  <input type="number" min="0" placeholder="10" bind:value={dockMaxSpeed} />
-                </label>
-                <label class="ctl-field">
-                  <span>{m.map_go_to_altitude()}</span>
-                  <input type="number" min="0" placeholder="100" bind:value={dockAltitude} />
-                </label>
-                <button class="ctl-set" onclick={applyDockTargets}>{m.map_set()}</button>
-              </div>
-              {/if}
-            </div>
-          </div>
-        {:else}
-          <button class="dock-pill" aria-label={m.map_show_manual()} onclick={openControlDock}>
-            <i class="fas fa-gamepad"></i><span>Manual control</span><i class="fas fa-chevron-up chev"></i>
-          </button>
-        {/if}
-      </div>
-
-      <div class="dock-slot dock-compass" use:draggable={{ initial: panelPos('dock.compass'), onEnd: (p) => savePanelPos('dock.compass', p) }}>
-        <Compass compact />
-      </div>
-    </div>
-  {/if}
-    </div>
-  {:else}
-    <div class="dim-full"></div>
-  {/if}
-</div>

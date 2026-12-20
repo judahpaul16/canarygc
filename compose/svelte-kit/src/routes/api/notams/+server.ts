@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { cached, etagJson } from '$lib/server/geocache';
-import { parseTfrDetail, tfrLink, type Notam, type TfrDetail } from '$lib/notams';
+import { cached, etagJson } from '#lib/server/geocache.ts';
+import { parseTfrDetail, tfrLink, type Notam, type TfrDetail } from '#lib/notams.ts';
 
 // Active FAA temporary flight restrictions for the vehicle's state, from the
 // keyless TFR list. The list carries no coordinates, so the position resolves

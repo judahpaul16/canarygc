@@ -12,7 +12,7 @@ import {
 } from '../stores/safetyStore';
 import { tfrZones } from './airspace';
 import { refreshAirspace, refreshHazards, refreshBuildings } from './preflight';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const FEEDBACK_MS = 3000;
 

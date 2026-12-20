@@ -5,7 +5,7 @@
   import Select from '../../components/Select.svelte';
   import { mavVideoStreamStore } from '../../stores/mavlinkStore';
   import { safetyLimitsStore, lowBandwidthStore } from '../../stores/safetyStore';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   let loading = $state(true);
   let saving = $state(false);
   let filter = $state('');

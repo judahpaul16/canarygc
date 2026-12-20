@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { mavModelStore, mavLocationStore, mavAltitudeAmslStore, mavlinkParamStore } from '../stores/mavlinkStore';
 import { strategyFor, isPX4, isPlane, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, type FlightMode } from './flight-modes';
 import { notify } from './overlays';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export interface CommandOptions {
   cmdLong?: boolean;

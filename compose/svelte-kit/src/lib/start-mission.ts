@@ -10,7 +10,7 @@ import { setFlightMode, takeoff } from './mavlink-client';
 import { preflightCheck } from './preflight';
 import { rtlAltitudeNow, applyRtlAltitude } from './rtl-altitude';
 import { autolandNow, applyAutoland } from './autoland';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export const DEFAULT_TAKEOFF_ALT_M = 10;
 const TAKEOFF_SETTLE_DELAY_MS = 5000;
