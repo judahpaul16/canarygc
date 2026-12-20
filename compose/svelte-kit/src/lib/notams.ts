@@ -57,39 +57,55 @@ export function tfrRings(n: Notam): [number, number][][] {
   return n.boundary ? [n.boundary] : [];
 }
 
-// Every current FAA TFR as GeoJSON, one feature per area with its floor,
-// ceiling, and UTC window, rebuilt hourly from tfr.faa.gov. Polygons include
-// circles already drawn out, so no per-notice detail fetch is needed.
-export const TFR_FEED_URL =
-  'https://raw.githubusercontent.com/Mattbusel/faa-tfr-geojson/data/tfr.geojson';
+// Every current TFR area as a map polygon, published by the FAA's TFR
+// geoserver (the layer behind the map at tfr.faa.gov). It has the title, type,
+// and center but no altitudes or times; those come from each notice's detail
+// file, fetched only for the notices near the vehicle.
+export const TFR_WFS_URL =
+  'https://tfr.faa.gov/geoserver/TFR/ows?service=WFS&version=1.1.0&request=GetFeature' +
+  '&typeName=TFR:V_TFR_LOC&maxFeatures=1000&outputFormat=application/json&srsName=EPSG:4326';
 
 const FT_TO_M = 0.3048;
+const NM_TO_M = 1852;
+// Vertical references in the detail file: height above ground, altitude above
+// sea level, and standard pressure (flight levels).
+const VERTICAL_REF: Record<string, string> = { HEI: 'AGL', ALT: 'MSL', STD: 'MSL', W84: 'MSL' };
 
-interface TfrFeatureProps {
-  notam_id?: string;
-  type?: string;
-  description?: string;
-  facility?: string;
-  floor_ft?: number | null;
-  floor_ref?: string | null;
-  ceiling_ft?: number | null;
-  ceiling_ref?: string | null;
-  effective_utc?: string | null;
-  expires_utc?: string | null;
-}
-
-interface TfrFeature {
+interface WfsFeature {
   geometry?: { type?: string; coordinates?: unknown } | null;
-  properties?: TfrFeatureProps | null;
+  properties?: { NOTAM_KEY?: string; TITLE?: string; LEGAL?: string; CNS_LOCATION_ID?: string } | null;
 }
 
-function altitudeLabel(ft?: number | null, ref?: string | null): string | undefined {
-  if (ft === undefined || ft === null || !Number.isFinite(ft)) return undefined;
+// A notice as the geoserver lists it: every polygon published under its id.
+export interface TfrListing {
+  id: string;
+  type: string;
+  description: string;
+  facility?: string;
+  rings: [number, number][][];
+}
+
+export interface TfrDetailArea {
+  rings: [number, number][][];
+  floorFt?: number;
+  floorRef?: string;
+  ceilingFt?: number;
+  ceilingRef?: string;
+}
+
+export interface TfrDetail {
+  effective?: string;
+  expires?: string;
+  areas: TfrDetailArea[];
+}
+
+function altitudeLabel(ft?: number, ref?: string): string | undefined {
+  if (ft === undefined || !Number.isFinite(ft)) return undefined;
   return ref ? `${ft} ft ${ref}` : `${ft} ft`;
 }
 
-// Feed times are UTC ISO strings, rendered as "Dec 14 20:30".
-function shortTime(iso?: string | null): string | undefined {
+// Detail times are UTC ISO strings, rendered as "Dec 14 20:30".
+function shortTime(iso?: string): string | undefined {
   if (!iso) return undefined;
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   if (!m) return undefined;
@@ -97,8 +113,106 @@ function shortTime(iso?: string | null): string | undefined {
   return `${MONTHS[parseInt(mo, 10) - 1]} ${parseInt(d, 10)} ${hh}:${mm}`;
 }
 
+function tags(xml: string, tag: string): string[] {
+  return [...xml.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'))].map((m) => m[1]);
+}
+
+function first(xml: string, tag: string): string | undefined {
+  return tags(xml, tag)[0]?.trim();
+}
+
+function num(s?: string): number | undefined {
+  const v = s === undefined ? NaN : parseFloat(s);
+  return Number.isFinite(v) ? v : undefined;
+}
+
+// "38.4000N" or "110.7000W" to signed degrees.
+function coord(s?: string): number | undefined {
+  const m = (s ?? '').trim().match(/^(\d+(?:\.\d+)?)([NSEW])$/);
+  if (!m) return undefined;
+  const v = parseFloat(m[1]);
+  return m[2] === 'S' || m[2] === 'W' ? -v : v;
+}
+
+function utc(s?: string): string | undefined {
+  return s ? (s.endsWith('Z') ? s : `${s}Z`) : undefined;
+}
+
+// A circle drawn out as a closed [lon, lat] ring on a spherical earth.
+function circleRing(lat: number, lon: number, radiusM: number, n = 72): [number, number][] {
+  const r = 6371008.8;
+  const la = (lat * Math.PI) / 180;
+  const lo = (lon * Math.PI) / 180;
+  const d = radiusM / r;
+  const ring: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const b = (2 * Math.PI * i) / n;
+    const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
+    const lo2 = lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+    ring.push([(lo2 * 180) / Math.PI, (la2 * 180) / Math.PI]);
+  }
+  ring.push(ring[0]);
+  return ring;
+}
+
+function radiusMeters(value: number, unit?: string): number {
+  if (unit === 'KM') return value * 1000;
+  if (unit === 'FT') return value * FT_TO_M;
+  if (unit === 'M') return value;
+  return value * NM_TO_M;
+}
+
+// Flight levels are hundreds of feet.
+function feet(value?: number, unit?: string): number | undefined {
+  if (value === undefined) return undefined;
+  return unit === 'FL' ? value * 100 : value;
+}
+
+// Each area of an FAA TFR detail file (XNOTAM XML) with its own shape, floor,
+// and ceiling. A shape is a merged vertex list, or a center and radius drawn
+// out as a circle.
+export function parseTfrDetail(xml: string): TfrDetail {
+  const groups = tags(xml, 'TFRAreaGroup');
+  const areas: TfrDetailArea[] = [];
+  for (const g of groups.length ? groups : [xml]) {
+    const rings: [number, number][][] = [];
+    for (const merged of tags(g, 'abdMergedArea')) {
+      const ring: [number, number][] = [];
+      for (const v of tags(merged, 'Avx')) {
+        const lon = coord(first(v, 'geoLong'));
+        const lat = coord(first(v, 'geoLat'));
+        if (lon !== undefined && lat !== undefined) ring.push([lon, lat]);
+      }
+      if (ring.length >= 3) rings.push(ring);
+    }
+    if (!rings.length) {
+      const radius = num(first(g, 'valRadiusArc'));
+      const center = tags(g, 'Avx')[0];
+      const lat = coord(center && first(center, 'geoLat'));
+      const lon = coord(center && first(center, 'geoLong'));
+      if (radius && lat !== undefined && lon !== undefined) {
+        rings.push(circleRing(lat, lon, radiusMeters(radius, first(g, 'uomRadiusArc'))));
+      }
+    }
+    const floorCode = first(g, 'codeDistVerLower');
+    const ceilingCode = first(g, 'codeDistVerUpper');
+    areas.push({
+      rings,
+      floorFt: feet(num(first(g, 'valDistVerLower')), first(g, 'uomDistVerLower')),
+      floorRef: floorCode ? (VERTICAL_REF[floorCode] ?? floorCode) : undefined,
+      ceilingFt: feet(num(first(g, 'valDistVerUpper')), first(g, 'uomDistVerUpper')),
+      ceilingRef: ceilingCode ? (VERTICAL_REF[ceilingCode] ?? ceilingCode) : undefined
+    });
+  }
+  return {
+    effective: utc(first(xml, 'dateEffective')),
+    expires: utc(first(xml, 'dateExpire')),
+    areas: areas.filter((a) => a.rings.length)
+  };
+}
+
 // Outer rings of a Polygon or MultiPolygon, as [lon, lat] pairs.
-function outerRings(geometry: TfrFeature['geometry']): [number, number][][] {
+function outerRings(geometry: WfsFeature['geometry']): [number, number][][] {
   const coords = geometry?.coordinates;
   if (!Array.isArray(coords)) return [];
   const polygons = geometry?.type === 'MultiPolygon' ? coords : geometry?.type === 'Polygon' ? [coords] : [];
@@ -132,61 +246,67 @@ function ringExtent(ring: [number, number][]): number {
   return (Math.max(...lons) - Math.min(...lons)) * (Math.max(...lats) - Math.min(...lats));
 }
 
-// The TFRs with an area inside or within radiusM of the point that have not
-// expired, one notice per NOTAM with all of its areas.
-export function tfrNoticesNear(
-  geojson: unknown,
-  point: LatLon,
-  radiusM: number,
-  now: number = Date.now()
-): Notam[] {
-  const features = (geojson as { features?: unknown } | null)?.features;
+// The geoserver's notices with a polygon inside or within radiusM of the
+// point, each with every polygon published under its id. The key reads
+// "6/2194-1-FDC-F"; the NOTAM id is the part before the first dash.
+export function tfrListingsNear(wfs: unknown, point: LatLon, radiusM: number): TfrListing[] {
+  const features = (wfs as { features?: unknown } | null)?.features;
   if (!Array.isArray(features)) return [];
-  const byId = new Map<string, { props: TfrFeatureProps[]; rings: [number, number][][] }>();
-  for (const feature of features as TfrFeature[]) {
+  const byId = new Map<string, TfrListing>();
+  for (const feature of features as WfsFeature[]) {
     const props = feature?.properties;
-    if (!props?.notam_id) continue;
-    if (props.expires_utc && Date.parse(props.expires_utc) <= now) continue;
+    const id = props?.NOTAM_KEY?.split('-')[0];
+    if (!id) continue;
     const rings = outerRings(feature.geometry);
-    if (!rings.some((ring) => ringNear(point, ring, radiusM))) continue;
-    const entry = byId.get(props.notam_id) ?? { props: [], rings: [] };
-    for (const ring of rings) {
-      entry.props.push(props);
-      entry.rings.push(ring);
-    }
-    byId.set(props.notam_id, entry);
-  }
-  return [...byId.entries()].map(([id, { props, rings }]) => {
-    const first = props[0];
-    let top = 0;
-    let low = 0;
-    let largest = 0;
-    props.forEach((p, i) => {
-      if ((p.ceiling_ft ?? -1) > (props[top].ceiling_ft ?? -1)) top = i;
-      if ((p.floor_ft ?? Infinity) < (props[low].floor_ft ?? Infinity)) low = i;
-      if (ringExtent(rings[i]) > ringExtent(rings[largest])) largest = i;
-    });
-    const ceilingFt = props[top].ceiling_ft;
-    const floorFt = props[low].floor_ft;
-    const from = shortTime(first.effective_utc);
-    const to = shortTime(first.expires_utc);
-    return {
+    const entry = byId.get(id) ?? {
       id,
-      type: first.type ?? 'TFR',
-      description: first.description ?? '',
-      link: tfrLink(id),
-      ceiling: altitudeLabel(ceilingFt, props[top].ceiling_ref),
-      ceilingM: typeof ceilingFt === 'number' ? ceilingFt * FT_TO_M : undefined,
-      floor: floorFt ? altitudeLabel(floorFt, props[low].floor_ref) : undefined,
-      effective: from && to ? `${from} to ${to} UTC` : undefined,
-      facility: first.facility ?? undefined,
-      boundary: rings[largest],
-      areas: rings.map((boundary, i) => ({
-        boundary,
-        ...(typeof props[i].ceiling_ft === 'number' ? { ceilingM: (props[i].ceiling_ft as number) * FT_TO_M } : {})
-      }))
+      type: props?.LEGAL ?? 'TFR',
+      description: props?.TITLE ?? '',
+      facility: props?.CNS_LOCATION_ID || undefined,
+      rings: []
     };
-  });
+    entry.rings.push(...rings);
+    byId.set(id, entry);
+  }
+  return [...byId.values()].filter((l) => l.rings.some((ring) => ringNear(point, ring, radiusM)));
+}
+
+// One notice from its geoserver listing and, when it loaded, its detail file.
+// The detail's areas carry each area's own shape and ceiling; without it the
+// geoserver polygons stand in with no altitudes. Expired notices return null.
+export function tfrNotice(listing: TfrListing, detail?: TfrDetail, now: number = Date.now()): Notam | null {
+  if (detail?.expires && Date.parse(detail.expires) <= now) return null;
+  const areas: TfrDetailArea[] = detail?.areas.length ? detail.areas : listing.rings.map((ring) => ({ rings: [ring] }));
+  const rings = areas.flatMap((a) => a.rings);
+  if (!rings.length) return null;
+  let top: TfrDetailArea | undefined;
+  let low: TfrDetailArea | undefined;
+  for (const a of areas) {
+    if (a.ceilingFt !== undefined && (top?.ceilingFt === undefined || a.ceilingFt > top.ceilingFt)) top = a;
+    if (a.floorFt !== undefined && (low?.floorFt === undefined || a.floorFt < low.floorFt)) low = a;
+  }
+  const largest = rings.reduce((best, ring) => (ringExtent(ring) > ringExtent(best) ? ring : best));
+  const from = shortTime(detail?.effective);
+  const to = shortTime(detail?.expires);
+  return {
+    id: listing.id,
+    type: listing.type,
+    description: listing.description,
+    link: tfrLink(listing.id),
+    ceiling: altitudeLabel(top?.ceilingFt, top?.ceilingRef),
+    ceilingM: top?.ceilingFt !== undefined ? top.ceilingFt * FT_TO_M : undefined,
+    // A surface floor goes unsaid; the detail line then reads "Up to ...".
+    floor: low?.floorFt ? altitudeLabel(low.floorFt, low.floorRef) : undefined,
+    effective: from && to ? `${from} to ${to} UTC` : undefined,
+    facility: listing.facility,
+    boundary: largest,
+    areas: areas.flatMap((a) =>
+      a.rings.map((boundary) => ({
+        boundary,
+        ...(a.ceilingFt !== undefined ? { ceilingM: a.ceilingFt * FT_TO_M } : {})
+      }))
+    )
+  };
 }
 
 export function unseenNotams(items: Notam[], dismissed: ReadonlySet<string>): Notam[] {
