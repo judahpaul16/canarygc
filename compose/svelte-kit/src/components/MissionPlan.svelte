@@ -27,7 +27,7 @@
     stopInavMission
   } from '../lib/guidance-session';
   import { optimizePath, startSurveyCapture, startOrbitCapture, startCorridorCapture, startSarCapture, startStructureScanCapture } from '../lib/plan-actions';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   import { showServoActions } from '../lib/servo-actions-overlay';
 

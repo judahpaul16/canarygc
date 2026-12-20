@@ -1,13 +1,13 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { subscribeTelemetry, mavlinkConfigured, latestHeartbeat } from '$lib/server/mavlink';
-import { operatorStreamOpened, operatorStreamClosed } from '$lib/server/operator-failsafe';
+import { subscribeTelemetry, mavlinkConfigured, latestHeartbeat } from '#lib/server/mavlink.ts';
+import { operatorStreamOpened, operatorStreamClosed } from '#lib/server/operator-failsafe.ts';
 import {
     ENVELOPE_DISABLED,
     ENVELOPE_KEEPALIVE,
     encodeFrameEnvelope,
     encodeLineEnvelope,
     encodeMarkerEnvelope
-} from '$lib/telemetry-envelope';
+} from '#lib/telemetry-envelope.ts';
 
 // Binary telemetry stream. Each vehicle message travels as its raw MAVLink
 // wire frame inside a small envelope and the browser decodes it, which costs

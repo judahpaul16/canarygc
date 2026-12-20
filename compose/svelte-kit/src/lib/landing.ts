@@ -16,7 +16,7 @@ import { destinationPoint, type LatLon } from './geo';
 import { pickApproach, type ApproachPick } from './landing-approach';
 import { refreshAirspace, refreshHazards, refreshBuildings } from './preflight';
 import { sampleElevations } from './dem';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const HOME_POSITION_MSG_ID = 242;
 const HOME_WAIT_MS = 5000;

@@ -2,7 +2,7 @@ import { mount, unmount } from 'svelte';
 import Modal from '../components/Modal.svelte';
 import ToastHost from '../components/ToastHost.svelte';
 import { pushToast, dismissToast } from '../stores/toastStore';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export interface ModalInput {
   type: string;

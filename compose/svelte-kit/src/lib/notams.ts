@@ -2,7 +2,7 @@
 // notifications that stay until the operator dismisses them. Dismissals are
 // remembered so a notice never nags twice.
 
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import { pointInPolygon, pointToSegmentMeters, type LatLon } from './geo';
 
 export interface Notam {

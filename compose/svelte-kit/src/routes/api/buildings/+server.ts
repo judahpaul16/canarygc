@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import type { Building } from '$lib/hazards';
-import { etagJson } from '$lib/server/geocache';
-import { buildingsForBbox } from '$lib/server/overlays';
+import type { Building } from '#lib/hazards.ts';
+import { etagJson } from '#lib/server/geocache.ts';
+import { buildingsForBbox } from '#lib/server/overlays.ts';
 
 // Building footprints and heights for path planning, from OpenStreetMap via the
 // Overpass API. The FAA obstacle file only lists registered tall structures

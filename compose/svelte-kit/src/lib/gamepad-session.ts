@@ -7,7 +7,7 @@ import { isPX4, isPlane } from './flight-modes';
 import { mavArmedStateStore } from '../stores/mavlinkStore';
 import { notify, overlayTarget, showModal } from './overlays';
 import GamepadConnect from '../components/GamepadConnect.svelte';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 // One MANUAL_CONTROL stream for the whole app: the dashboard Controls button
 // and the fullscreen dock toggle both drive this session, so enabling from

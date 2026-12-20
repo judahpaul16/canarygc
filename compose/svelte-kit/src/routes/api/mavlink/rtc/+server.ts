@@ -1,5 +1,5 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { answerTelemetryOffer } from '$lib/server/rtc-telemetry';
+import { answerTelemetryOffer } from '#lib/server/rtc-telemetry.ts';
 
 // Signaling for the unreliable telemetry DataChannel. The browser posts its SDP
 // offer and gets the answer back; ICE candidates ride inside the SDP, so one

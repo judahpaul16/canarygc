@@ -3,7 +3,7 @@
   import { fly } from 'svelte/transition';
   import { dismissToast } from '../stores/toastStore';
   import type { NotificationType } from '../lib/overlays';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   interface Props {
     id: number;

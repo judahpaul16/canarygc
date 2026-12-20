@@ -1,11 +1,11 @@
-import { lucia, secureCookie, ARGON2_OPTIONS, dummyHash } from "$lib/server/auth";
+import { lucia, secureCookie, ARGON2_OPTIONS, dummyHash } from "#lib/server/auth.ts";
 import { verify } from "@node-rs/argon2";
-import { db } from "$lib/server/db";
+import { db } from "#lib/server/db.ts";
 import type { RequestHandler } from '@sveltejs/kit';
-import { lockedMs, noteFailure, clearFailures } from "$lib/server/rate-limit";
+import { lockedMs, noteFailure, clearFailures } from "#lib/server/rate-limit.ts";
 
-import type { DatabaseUser } from "$lib/server/db";
-import { m } from '$lib/paraglide/messages';
+import type { DatabaseUser } from "#lib/server/db.ts";
+import { m } from '#lib/paraglide/messages.js';
 
 function json(message: string, status: number, headers: Record<string, string> = {}): Response {
     return new Response(JSON.stringify({ message }), {

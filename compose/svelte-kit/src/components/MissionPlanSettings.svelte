@@ -17,7 +17,7 @@
     import { readMissionFile } from '../lib/mission-import';
     import { isPX4 } from '../lib/flight-modes';
     import { mavModelStore, fcProtocolStore } from '../stores/mavlinkStore';
-    import { m } from '$lib/paraglide/messages';
+    import { m } from '#lib/paraglide/messages.js';
 
     const SAVE_FEEDBACK_MS = 3000;
 

@@ -1,6 +1,6 @@
 import type { AirspaceZone } from './safety';
 import { cleanTfrDescription, notamDetailLine, type Notam } from './notams';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export const AIRSPACE_RESTRICTED_COLOR = '#f24e4e';
 export const AIRSPACE_CONTROLLED_COLOR = '#e7b908';

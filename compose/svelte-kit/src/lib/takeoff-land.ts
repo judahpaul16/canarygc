@@ -11,7 +11,7 @@ import {
   stopInavMission,
   stopGuidance
 } from './guidance-session';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 // Each firmware flies its own way: a MAVLink autopilot takes off and lands
 // through its own commands, INAV runs its onboard takeoff and mission over MSP,

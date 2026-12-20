@@ -1,6 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { json } from '@sveltejs/kit';
-import { appendFlightLog, listFlightLogs, readFlightLog, deleteFlightLog } from '$lib/server/flight-log';
+import { appendFlightLog, listFlightLogs, readFlightLog, deleteFlightLog } from '#lib/server/flight-log.ts';
 
 export const GET: RequestHandler = async ({ params, url }) => {
   if (params.type === 'list') {

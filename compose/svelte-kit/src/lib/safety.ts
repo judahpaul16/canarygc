@@ -1,7 +1,7 @@
 import { haversineMeters, pointInPolygon, pointToSegmentMeters, segmentIntersectsPolygon, type LatLon } from './geo';
 import { feetToMeters, type CeilingCell, type Obstacle } from './hazards';
 import type { MissionPlanActions, MissionPlanItem } from '../stores/missionPlanStore';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 // Pre-flight validation for a mission. These checks are advisory guards that
 // run before the vehicle is armed or a mission is started; they never replace

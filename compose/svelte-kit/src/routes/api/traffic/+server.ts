@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { cached, bboxKey } from '$lib/server/geocache';
+import { cached, bboxKey } from '#lib/server/geocache.ts';
 
 const TRAFFIC_TTL_MS = 5_000;
 const FEED_TIMEOUT_MS = 4_000;

@@ -1,7 +1,7 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { getSetting } from '$lib/server/settings';
-import { buildTuningPrompt, parseTuningResponse, type TuningContext } from '$lib/pid-tuning';
-import { m } from '$lib/paraglide/messages';
+import { getSetting } from '#lib/server/settings.ts';
+import { buildTuningPrompt, parseTuningResponse, type TuningContext } from '#lib/pid-tuning.ts';
+import { m } from '#lib/paraglide/messages.js';
 
 function json(data: unknown, status = 200): Response {
 	return new Response(JSON.stringify(data), {

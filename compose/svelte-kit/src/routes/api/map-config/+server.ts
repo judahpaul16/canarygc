@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { getSetting } from '$lib/server/settings';
-import { resolveTiles } from '$lib/tiles';
+import { getSetting } from '#lib/server/settings.ts';
+import { resolveTiles } from '#lib/tiles.ts';
 
 // Resolved basemap tile URLs for the client map. The MapTiler key is a public
 // tile key (it travels in the tile URLs), so it is fine to hand to the

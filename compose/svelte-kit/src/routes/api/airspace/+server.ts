@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import type { AirspaceZone } from '$lib/safety';
-import { getSetting } from '$lib/server/settings';
-import { etagJson } from '$lib/server/geocache';
-import { airspaceForBbox } from '$lib/server/overlays';
+import type { AirspaceZone } from '#lib/safety.ts';
+import { getSetting } from '#lib/server/settings.ts';
+import { etagJson } from '#lib/server/geocache.ts';
+import { airspaceForBbox } from '#lib/server/overlays.ts';
 
 // Airspace for the map overlay and safety checks. OpenAIP is worldwide but
 // needs a key; when the key is unset or OpenAIP returns nothing, this falls back

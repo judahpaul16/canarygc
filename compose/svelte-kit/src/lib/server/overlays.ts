@@ -1,5 +1,5 @@
-import type { AirspaceZone } from '$lib/safety';
-import type { Building, CeilingCell, Obstacle } from '$lib/hazards';
+import type { AirspaceZone } from '#lib/safety.ts';
+import type { Building, CeilingCell, Obstacle } from '#lib/hazards.ts';
 import { getSetting } from './settings';
 import { cached, bboxKey } from './geocache';
 import { regionalSourcesForBbox, bboxWithinCoverage } from './airspace-sources';

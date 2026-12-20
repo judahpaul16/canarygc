@@ -1,9 +1,9 @@
-import { lucia, ARGON2_OPTIONS } from "$lib/server/auth";
+import { lucia, ARGON2_OPTIONS } from "#lib/server/auth.ts";
 import { hash } from "@node-rs/argon2";
-import { db } from "$lib/server/db";
+import { db } from "#lib/server/db.ts";
 import { createHash } from "node:crypto";
 import type { RequestHandler } from '@sveltejs/kit';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 255;

@@ -13,7 +13,7 @@
     import { encodeParameterValue } from '../../lib/mavlink-client';
     import { PARAM_GROUPS, paramInGroup, helpFor, type ParamGroup } from '../../lib/param-groups';
     import { collectPidParams, type TuningRecommendation, type TuningResult } from '../../lib/pid-tuning';
-    import { m } from '$lib/paraglide/messages';
+    import { m } from '#lib/paraglide/messages.js';
 
     const loading: Writable<boolean> = writable(false);
     const success: Writable<string | null> = writable(null);

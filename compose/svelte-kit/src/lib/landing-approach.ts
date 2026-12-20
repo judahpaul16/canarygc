@@ -9,7 +9,7 @@ import {
 } from './geo';
 import { feetToMeters, type Building, type Obstacle } from './hazards';
 import type { AirspaceZone } from './safety';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export const APPROACH_DISTANCE_M = 800;
 export const APPROACH_ALT_M = 60;

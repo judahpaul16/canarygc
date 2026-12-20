@@ -22,7 +22,7 @@
   import { darkModeStore } from '../stores/customizationStore';
   import { markersStore } from '../stores/mapStore';
   import { get } from 'svelte/store';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   import { showModal, notify } from '../lib/overlays';
   import { sendMavlinkCommand, setFlightMode } from '../lib/mavlink-client';

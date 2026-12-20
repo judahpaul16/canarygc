@@ -1,6 +1,6 @@
-import { lucia, secureCookie } from "$lib/server/auth";
+import { lucia, secureCookie } from "#lib/server/auth.ts";
 import type { RequestHandler } from '@sveltejs/kit';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export const POST: RequestHandler = async (event): Promise<Response> => {
     if (event.locals.session) {

@@ -2,8 +2,8 @@
   import { MavType, MavState, MavAutopilot } from 'mavlink-mappings/dist/lib/minimal';
   import { MavCmd, MavResult } from 'mavlink-mappings/dist/lib/common';
   import '@fortawesome/fontawesome-free/css/all.min.css';
-  import { page } from '$app/stores';
-  import { dev } from '$app/environment';
+  import { page } from '$app/state';
+  import { dev } from '$app/env';
   import { onMount, untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import '../app.css';
@@ -45,8 +45,8 @@
   import Offline from '../components/Offline.svelte';
   import GuidancePanel from '../components/GuidancePanel.svelte';
   import Map from '../components/Map.svelte';
-  import { locales, getLocale, setLocale, type Locale } from '$lib/paraglide/runtime';
-  import { m } from '$lib/paraglide/messages';
+  import { locales, getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
+  import { m } from '#lib/paraglide/messages.js';
   import { notify, type NotificationType } from '../lib/overlays';
   import { callout, initCallouts, stopCallouts } from '../lib/callouts';
   import { initAlerts } from '../lib/alerts';
@@ -69,8 +69,8 @@
   import { detectThreats } from '../lib/collision';
   import { safetyLimitsStore, tfrOverlaysStore, lowBandwidthStore } from '../stores/safetyStore';
   import { mapFocusStore } from '../stores/mapStore';
-  import { EnvelopeDecoder, type TelemetryEvent } from '$lib/telemetry-envelope';
-  import { decodeFrameToLine } from '$lib/mavlink-decode';
+  import { EnvelopeDecoder, type TelemetryEvent } from '#lib/telemetry-envelope.ts';
+  import { decodeFrameToLine } from '#lib/mavlink-decode.ts';
 
   let { children } = $props();
 
@@ -101,7 +101,7 @@
     document.documentElement.classList.toggle('dark', $darkModeStore);
   });
 
-  let currentPath = $derived($page.url.pathname);
+  let currentPath = $derived(page.url.pathname);
   let isNavHidden = $derived(AUTH_PAGES.has(currentPath));
 
   $effect(() => {
@@ -170,7 +170,7 @@
   function mspVoltageToPercent(v: number): number {
     if (v <= 0) return 0;
     const cells = Math.max(1, Math.ceil(v / 4.3));
-    return Math.max(0, Math.min(100, Math.round(((v / cells - 3.3) / 0.9) * 100)));
+    return Math.max(0, Math.min(100, Math.round((v / cells - 3.3) / 0.9 * 100)));
   }
 
   // MSP has no log stream, so state transitions become event-log lines to keep
@@ -393,7 +393,7 @@
   // routes, mirroring the heartbeat poll's guard.
   $effect(() => {
     const active = loggedIn && !isNavHidden;
-    untrack(() => (active ? openTelemetryStream() : closeTelemetryStream()));
+    untrack(() => active ? openTelemetryStream() : closeTelemetryStream());
   });
 
   async function checkOnlineStatus() {
@@ -424,7 +424,10 @@
                   // MAVLink vehicle type rather than the bare target name.
                   {
                     const board = id.boardName || id.targetName || id.boardIdentifier;
-                    mavTypeStore.set(id.platform ? (board ? `${id.platform} (${board})` : id.platform) : board || 'MSP');
+
+                    mavTypeStore.set(id.platform
+                      ? board ? `${id.platform} (${board})` : id.platform
+                      : board || 'MSP');
                   }
                   fcFirmwareStore.set(id.firmware);
                   pushMspEvent(`CONNECTED ${id.firmware} ${id.boardName || id.targetName || 'flight controller'}`);
@@ -442,11 +445,11 @@
           fcProtocolStore.set('msp');
           if (!mspTelemetryInFlight) {
             mspTelemetryInFlight = true;
-            fetch('/api/msp/telemetry')
-              .then((r) => (r.ok ? r.json() : null))
-              .then((t) => { if (t) applyMspTelemetry(t); })
-              .catch(() => {})
-              .finally(() => { mspTelemetryInFlight = false; });
+            fetch('/api/msp/telemetry').then((r) => r.ok ? r.json() : null).then((t) => {
+              if (t) applyMspTelemetry(t);
+            }).catch(() => {}).finally(() => {
+              mspTelemetryInFlight = false;
+            });
           }
           return;
         }
@@ -503,18 +506,18 @@
           if (get(mavModelStore) === 'UNKNOWN') return;
           const { items } = normalizeMission(actions, isPX4(get(mavModelStore)));
           try {
-              let response = await fetch("/api/mavlink/load_mission", {
-                  method: "POST",
-                  headers: {
-                      "content-type": "application/json",
+            let response = await fetch("/api/mavlink/load_mission", {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
                       "actions": JSON.stringify(items),
                   },
-              });
-              if (!response.ok) {
-                  console.error(`Error: ${await response.text()}`);
-              }
+            });
+            if (!response.ok) {
+              console.error(`Error: ${await response.text()}`);
+            }
           } catch (error) {
-              console.error("Error:", error);
+            console.error("Error:", error);
           }
         }
       }
@@ -531,15 +534,8 @@
 
   type MessageHandler = (text: string) => void;
 
-  interface Position {
-    lat: number;
-    lng: number;
-  }
-
-  interface SatelliteInfo {
-    total: number;
-    hdop: number;
-  }
+  interface Position { lat: number; lng: number }
+  interface SatelliteInfo { total: number; hdop: number }
 
   interface NotificationConfig {
     title: string;
@@ -601,7 +597,7 @@
       const roll = extractValue(text, 'roll');
       const pitch = extractValue(text, 'pitch');
       if (!roll && !pitch) return;
-      const toDeg = (rad: string) => (rad ? (parseFloat(rad) * 180) / Math.PI : 0);
+      const toDeg = (rad: string) => rad ? parseFloat(rad) * 180 / Math.PI : 0;
       mavAttitudeStore.set({ rollDeg: toDeg(roll), pitchDeg: toDeg(pitch) });
     },
 
@@ -798,7 +794,7 @@
       if (second < 0) return;
       try {
         const m = JSON.parse(text.slice(second + 2));
-        if (typeof m.lat !== 'number' || typeof m.lon !== 'number' || (m.lat === 0 && m.lon === 0)) return;
+        if (typeof m.lat !== 'number' || typeof m.lon !== 'number' || m.lat === 0 && m.lon === 0) return;
         const icaoHex = Number(m.icaoAddress ?? 0).toString(16).toUpperCase();
         upsertTraffic([
           {
@@ -985,31 +981,31 @@
           for (const key of keys) caches.delete(key);
         });
       } else {
-        navigator.serviceWorker.register('/service-worker.js');
+        navigator.serviceWorker.register('/service-worker.js', { type: 'module' });
       }
     }
 
     const startupTimer = setTimeout(() => {
-      if (isNavHidden) return;
-      checkLoadedMission();
-      requestParameters();
-      // Ask the vehicle whether it advertises a camera stream (message 269);
-      // an advertised uri becomes a one-click RTSP source for the live feed.
-      sendMavlinkCommand('REQUEST_MESSAGE', [269], { cmdLong: true });
+        if (isNavHidden) return;
+        checkLoadedMission();
+        requestParameters();
+        // Ask the vehicle whether it advertises a camera stream (message 269);
+        // an advertised uri becomes a one-click RTSP source for the live feed.
+        sendMavlinkCommand('REQUEST_MESSAGE', [269], { cmdLong: true });
     }, STARTUP_SYNC_DELAY_MS);
 
     const checkCookieInterval = setInterval(() => {
-      // Auth pages have no session to expire; without this guard an epoch
-      // cookie loops handleLogout's goto every second and each same-route
-      // navigation resets input focus on the login form.
-      if (isNavHidden) return;
-      const lastActivity = parseInt(document.cookie.replace(/(?:(?:^|.*;\s*)lastActivity\s*=\s*([^;]*).*$)|^.*$/, '$1'));
-      if (Date.now() - lastActivity > IDLE_LOGOUT_MS) {
-        loggedInStore.set(false);
-        handleLogout();
-      } else {
-        loggedInStore.set(true);
-      }
+        // Auth pages have no session to expire; without this guard an epoch
+        // cookie loops handleLogout's goto every second and each same-route
+        // navigation resets input focus on the login form.
+        if (isNavHidden) return;
+        const lastActivity = parseInt(document.cookie.replace(/(?:(?:^|.*;\s*)lastActivity\s*=\s*([^;]*).*$)|^.*$/, '$1'));
+        if (Date.now() - lastActivity > IDLE_LOGOUT_MS) {
+          loggedInStore.set(false);
+          handleLogout();
+        } else {
+          loggedInStore.set(true);
+        }
     }, IDLE_POLL_MS);
 
     // Set up event listeners for user activity
@@ -1129,8 +1125,17 @@
     <!-- Desktop Navigation -->
     <nav class="desktop-nav w-min h-full p-4 flex flex-col opacity-0 z-20" style:display={isNavHidden ? 'none' : 'flex'} use:navTooltips>
       <div class="shrink-0 mb-5 flex justify-center">
-        <button onclick={(e) => { e.preventDefault(); handleNavigation('/'); }}>
-          <img src="/logo.png" alt="Logo" class="w-12 h-12 min-w-12 object-contain">
+        <button
+          onclick={(e) => {
+            e.preventDefault();
+            handleNavigation('/');
+          }}
+        >
+          <img
+            src="/logo.png"
+            alt="Logo"
+            class="w-12 h-12 min-w-12 object-contain"
+          />
         </button>
       </div>
       <div class="nav-scroll flex-1 min-h-0 overflow-y-auto flex flex-col items-center">
@@ -1190,7 +1195,13 @@
           <div class="tooltip text-white">{m.nav_dark_mode()}</div>
         </button>
         <div class="lang-picker">
-          <button class="nav-button" aria-label="Language" aria-haspopup="listbox" aria-expanded={langOpen} onclick={() => (langOpen = !langOpen)}>
+          <button
+            class="nav-button"
+            aria-label="Language"
+            aria-haspopup="listbox"
+            aria-expanded={langOpen}
+            onclick={() => langOpen = !langOpen}
+          >
             <i class="nav-icon fas fa-globe"></i>
             <div class="tooltip text-white">{m.nav_language()}</div>
           </button>
@@ -1216,8 +1227,19 @@
           <i class="nav-icon fas fa-bars"></i>
         </button>
         <span class="text-xl font-semibold">Canary Ground Control</span>
-        <a href="/" onclick={(e) => { e.preventDefault(); handleNavigation('/'); }}>
-          <img src="/logo.png" alt="Logo" class="w-8 h-8 min-w-8 object-contain">
+
+        <a
+          href="/"
+          onclick={(e) => {
+            e.preventDefault();
+            handleNavigation('/');
+          }}
+        >
+          <img
+            src="/logo.png"
+            alt="Logo"
+            class="w-8 h-8 min-w-8 object-contain"
+          />
         </a>
       </div>
       <div class={`mobile-nav-links ${isNavOpen ? 'block' : 'hidden'} flex flex-col items-center mt-4`}>
@@ -1250,7 +1272,13 @@
             <i class="nav-icon fas {$audioCalloutsStore ? 'fa-volume-up' : 'fa-volume-mute'}"></i>&nbsp;&nbsp;{$audioCalloutsStore ? m.nav_audio_on() : m.nav_audio_off()}
           </button>
           <div class="lang-picker mb-4">
-            <button class="nav-button" type="button" aria-haspopup="listbox" aria-expanded={langOpen} onclick={() => (langOpen = !langOpen)}>
+            <button
+              class="nav-button"
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={langOpen}
+              onclick={() => langOpen = !langOpen}
+            >
               <i class="nav-icon fas fa-globe"></i>&nbsp;&nbsp;{m.nav_language()}
             </button>
             {#if langOpen}

@@ -5,7 +5,7 @@
 import { mavLocationStore } from '../stores/mavlinkStore';
 import { sendMavlinkCommand } from './mavlink-client';
 import { showModal, notify } from './overlays';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const DEGREES_TO_E7 = 1e7;
 

@@ -1,11 +1,11 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { getEnabledAlerts } from '$lib/server/settings';
-import { sendMail, isSmtpConfigured } from '$lib/server/mailer';
-import { ALERT_TYPES, type AlertPayload, type AlertTelemetry } from '$lib/alert-types';
-import { m } from '$lib/paraglide/messages';
-import { operatorLocale } from '$lib/server/locale';
-import type { Locale } from '$lib/paraglide/runtime';
+import { db } from '#lib/server/db.ts';
+import { getEnabledAlerts } from '#lib/server/settings.ts';
+import { sendMail, isSmtpConfigured } from '#lib/server/mailer.ts';
+import { ALERT_TYPES, type AlertPayload, type AlertTelemetry } from '#lib/alert-types.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { operatorLocale } from '#lib/server/locale.ts';
+import type { Locale } from '#lib/paraglide/runtime.js';
 
 function json(data: unknown, status = 200): Response {
     return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });

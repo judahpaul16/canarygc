@@ -6,7 +6,7 @@ import {
     encodeFrameEnvelope,
     encodeLineEnvelope,
     encodeMarkerEnvelope
-} from '$lib/telemetry-envelope';
+} from '#lib/telemetry-envelope.ts';
 
 const ICE_SERVERS = ['stun:stun.l.google.com:19302'];
 const GATHER_TIMEOUT_MS = 3000;

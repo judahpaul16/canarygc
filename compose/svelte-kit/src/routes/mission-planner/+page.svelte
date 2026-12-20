@@ -6,7 +6,7 @@
     import MissionPlanSettings from '../../components/MissionPlanSettings.svelte';
     import { mavLocationStore } from '../../stores/mavlinkStore';
     import { mapWindow, mapShell } from '../../lib/map-window';
-    import { m } from '$lib/paraglide/messages';
+    import { m } from '#lib/paraglide/messages.js';
 
     let mavLocation = $derived($mavLocationStore)
 

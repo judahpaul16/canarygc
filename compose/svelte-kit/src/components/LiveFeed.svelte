@@ -5,7 +5,7 @@
   import Hud from './Hud.svelte';
   import { feedViewStore, setFeedView, reportFeedAvailability, type FeedView } from '../stores/feedViewStore';
   import { startFeedPoller } from '../lib/live-feed-poller';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { compact = false }: { compact?: boolean } = $props();
   let containerEl = $state<HTMLElement | null>(null);

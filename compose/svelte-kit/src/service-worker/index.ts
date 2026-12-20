@@ -1,15 +1,13 @@
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-/// <reference types="@sveltejs/kit" />
-
-import { build, files, version } from '$service-worker';
-
-const self = globalThis as unknown as ServiceWorkerGlobalScope;
+import { self } from '$app/service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
+import { resolve } from '$app/paths';
 
 const CACHE = `cache-${version}`;
 
-const ASSETS = [...build, ...files];
+// Manifest paths are relative to the base path; resolve() makes them absolute
+// so they compare against url.pathname.
+const ASSETS: string[] = [...immutable, ...assets].map(({ path }) => resolve(path as Parameters<typeof resolve>[0]));
 
 // The root HTML is the navigation fallback, so a cold offline start can boot
 // the shell and let the client router take over from the precached chunks.

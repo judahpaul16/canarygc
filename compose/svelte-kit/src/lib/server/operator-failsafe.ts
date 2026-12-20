@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { getSetting } from './settings';
 import {
     linkAlive,
@@ -11,12 +11,12 @@ import {
 } from './mavlink';
 import { airspaceForBbox, buildingsForBbox, hazardsForBbox } from './overlays';
 import { sampleElevationsServer } from './dem';
-import { lostOperatorTriggers } from '$lib/lost-operator';
-import { isArmed, isPlane, isPX4, strategyFor } from '$lib/flight-modes';
-import { buildAutolandMission } from '$lib/landing';
-import { pickApproach } from '$lib/landing-approach';
-import { destinationPoint, type LatLon } from '$lib/geo';
-import { DEFAULT_SAFETY_LIMITS } from '$lib/safety';
+import { lostOperatorTriggers } from '#lib/lost-operator.ts';
+import { isArmed, isPlane, isPX4, strategyFor } from '#lib/flight-modes.ts';
+import { buildAutolandMission } from '#lib/landing.ts';
+import { pickApproach } from '#lib/landing-approach.ts';
+import { destinationPoint, type LatLon } from '#lib/geo.ts';
+import { DEFAULT_SAFETY_LIMITS } from '#lib/safety.ts';
 
 // Lost-operator failsafe: when no operator has been connected for the
 // configured window while the vehicle is armed, the station commands the
@@ -50,14 +50,14 @@ interface PresenceState {
 
 // Presence survives dev-server module reloads the same way the link state does.
 const g = globalThis as typeof globalThis & { __canarygcPresence?: PresenceState };
-const presence: PresenceState = (g.__canarygcPresence ??= {
+const presence: PresenceState = g.__canarygcPresence ??= {
     clients: 0,
     // The server just booted: with no operator yet, the window starts now.
     lastSeenAt: Date.now(),
     fired: false,
     watcher: null,
     running: false
-});
+};
 
 export function operatorStreamOpened(): void {
     presence.clients += 1;
@@ -162,7 +162,7 @@ async function check(): Promise<void> {
     if (presence.running || !mavlinkConfigured()) return;
     presence.running = true;
     try {
-        const minutes = Number((await getSetting(LOST_OPERATOR_SETTING)) ?? 0);
+        const minutes = Number(await getSetting(LOST_OPERATOR_SETTING) ?? 0);
         const snapshot = vehicleSnapshot();
         const armed = isArmed(snapshot.baseMode);
         // A disarm ends the recovery, so the next flight is protected even when

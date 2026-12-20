@@ -1,5 +1,5 @@
-import { m } from '$lib/paraglide/messages';
-import type { Locale } from '$lib/paraglide/runtime';
+import { m } from '#lib/paraglide/messages.js';
+import type { Locale } from '#lib/paraglide/runtime.js';
 
 // A paraglide message accessor for the no-input alert strings: resolves with the
 // ambient UI locale on the client, or an explicit operator locale for emails.

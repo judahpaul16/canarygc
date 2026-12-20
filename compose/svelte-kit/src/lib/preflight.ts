@@ -19,7 +19,7 @@ import {
 } from './safety';
 import { recordFlightLine } from './flight-log';
 import { showModal } from './overlays';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 import type { Building } from './hazards';
 import type { MissionPlanActions } from '../stores/missionPlanStore';
 

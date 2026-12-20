@@ -9,7 +9,7 @@ import { missionPlanActionsStore } from '../stores/missionPlanStore';
 import { fcProtocolStore, fcFirmwareStore, mavSatelliteStore } from '../stores/mavlinkStore';
 import { showModal, notify, type ModalInput } from './overlays';
 import { preflightCheck, takeoffCheck } from './preflight';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 const GPS_MIN_SATS = 6;
 

@@ -7,7 +7,7 @@
     ACCEL_POSITIONS,
     type CalKind
   } from '../../lib/calibration';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
   import { isPX4 } from '../../lib/flight-modes';
   import { sendMavlinkCommand, writeParameter } from '../../lib/mavlink-client';
   import { notify } from '../../lib/overlays';

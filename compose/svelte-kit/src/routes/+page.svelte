@@ -1,6 +1,6 @@
 <script lang="ts">
   import { openVehicleLocationModal } from '../lib/vehicle-location';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { data } = $props();
   const escapedUsername = $derived(

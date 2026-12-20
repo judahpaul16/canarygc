@@ -7,7 +7,7 @@
     inavStatusStore,
     stopInavMission
   } from '../lib/guidance-session';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let guidanceRunning = $derived($guidanceRunningStore);
   let guidanceStatus = $derived($guidanceStatusStore);

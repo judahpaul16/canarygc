@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { mavModelStore } from '../stores/mavlinkStore';
 import { isPX4 } from './flight-modes';
-import { m } from '$lib/paraglide/messages';
+import { m } from '#lib/paraglide/messages.js';
 
 export interface ParamGroup {
   key: string;

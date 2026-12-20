@@ -1,6 +1,6 @@
 <script lang="ts">
   import { firstGamepad } from '../lib/gamepad-control';
-  import { m } from '$lib/paraglide/messages';
+  import { m } from '#lib/paraglide/messages.js';
 
   let { onStart, onCancel }: { onStart: () => void; onCancel: () => void } = $props();
 

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from '@sveltejs/kit';
-import { cached, etagJson } from '$lib/server/geocache';
+import { cached, etagJson } from '#lib/server/geocache.ts';
 import {
   TFR_WFS_URL,
   parseTfrDetail,
@@ -9,7 +9,7 @@ import {
   tfrNotice,
   type Notam,
   type TfrDetail
-} from '$lib/notams';
+} from '#lib/notams.ts';
 
 // FAA temporary flight restrictions near the vehicle, straight from the FAA.
 // The TFR geoserver lists every current area as a polygon, so notices filter on

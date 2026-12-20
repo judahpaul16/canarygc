@@ -5,7 +5,7 @@
 // heartbeat and a GPS-loss check both release the override, which hands the
 // craft back to Betaflight's own RX failsafe (GPS Rescue) rather than flying it
 // blind.
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { readNavState, sendRawRc, mspConfigured, setRcOverrideActive } from './msp';
 import {
 	computeGuidance,
@@ -40,7 +40,7 @@ interface GuidanceSession {
 }
 
 const g = globalThis as typeof globalThis & { __canarygcGuidance?: GuidanceSession };
-const session: GuidanceSession = (g.__canarygcGuidance ??= {
+const session: GuidanceSession = g.__canarygcGuidance ??= {
 	running: false,
 	phase: 'idle',
 	waypoints: [],
@@ -53,7 +53,7 @@ const session: GuidanceSession = (g.__canarygcGuidance ??= {
 	distanceM: null,
 	noFixSince: null,
 	inTick: false
-});
+};
 
 function release(phase: GuidancePhase, reason: string | null): void {
 	if (session.running) setRcOverrideActive(false);

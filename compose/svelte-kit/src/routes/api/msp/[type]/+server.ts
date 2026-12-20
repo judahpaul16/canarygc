@@ -12,24 +12,24 @@ import {
 	getSetting,
 	setSetting,
 	type MspMissionItem
-} from '$lib/server/msp';
+} from '#lib/server/msp.ts';
 import {
 	startGuidance,
 	stopGuidance,
 	heartbeatGuidance,
 	guidanceStatus,
 	type StartGuidanceOptions
-} from '$lib/server/msp-guidance';
-import { startMspManual, sendMspManualFrame, stopMspManual } from '$lib/server/msp-manual';
+} from '#lib/server/msp-guidance.ts';
+import { startMspManual, sendMspManualFrame, stopMspManual } from '#lib/server/msp-manual.ts';
 import {
 	startInavMission,
 	startInavTakeoff,
 	stopInavMission,
 	heartbeatInavMission,
 	inavMissionStatus
-} from '$lib/server/inav-mission';
-import { planInavEngage } from '$lib/inav-mission';
-import type { GuidancePoint } from '$lib/msp-guidance';
+} from '#lib/server/inav-mission.ts';
+import { planInavEngage } from '#lib/inav-mission.ts';
+import type { GuidancePoint } from '#lib/msp-guidance.ts';
 
 export const GET: RequestHandler = async (event): Promise<Response> => {
 	switch (event.params.type) {
