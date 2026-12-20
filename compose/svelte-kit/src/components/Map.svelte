@@ -50,6 +50,7 @@
   import { airspaceColor, airspacePopupHtml, AIRSPACE_RESTRICTED_COLOR, tfrPopupHtml } from '../lib/airspace';
   import { ceilingColor, ceilingPopupHtml, obstacleColor, obstaclePopupHtml } from '../lib/hazards';
   import { pointInPolygon } from '../lib/geo';
+  import { tfrRings } from '../lib/notams';
   import { resolveTiles, nativeMaxZoom, type TileSources } from '../lib/tiles';
   import { refreshAirspace, refreshHazards, fetchAirspaceForBbox, fetchHazardsForBbox } from '../lib/preflight';
   import ThreeDMap from './3DMap.svelte';
@@ -966,7 +967,7 @@
       }
     }
     for (const n of get(tfrOverlaysStore)) {
-      if (n.boundary && pointInPolygon(point, [n.boundary]))
+      if (tfrRings(n).some((ring) => pointInPolygon(point, [ring])))
         sections.push({ html: tfrPopupHtml(n), accent: AIRSPACE_RESTRICTED_COLOR });
     }
 
@@ -1069,15 +1070,16 @@
     const renderer = paneRenderer('tfr', '406');
     const group = L.layerGroup();
     for (const n of get(tfrOverlaysStore)) {
-      if (!n.boundary) continue;
-      const latlngs = n.boundary.map(([lon, lat]) => [lat, lon] as [number, number]);
-      L.polygon(latlngs, {
-        color: AIRSPACE_RESTRICTED_COLOR,
-        weight: 3,
-        dashArray: '6 4',
-        fillOpacity: 0.28,
-        ...(renderer ? { renderer } : {})
-      }).addTo(group);
+      for (const ring of tfrRings(n)) {
+        const latlngs = ring.map(([lon, lat]) => [lat, lon] as [number, number]);
+        L.polygon(latlngs, {
+          color: AIRSPACE_RESTRICTED_COLOR,
+          weight: 3,
+          dashArray: '6 4',
+          fillOpacity: 0.28,
+          ...(renderer ? { renderer } : {})
+        }).addTo(group);
+      }
     }
     group.addTo(leafletMap);
     tfrLayer = group;

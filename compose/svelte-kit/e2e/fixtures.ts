@@ -42,7 +42,7 @@ export const test = base.extend({
 		// TFR, ADS-B traffic) raise toasts over the map controls and vary run to
 		// run; the specs run against quiet skies.
 		await context.route('**/api/notams*', (route) =>
-			route.fulfill({ json: { state: null, notams: [] } })
+			route.fulfill({ json: { notams: [] } })
 		);
 		await context.route('**/api/traffic*', (route) => route.fulfill({ json: { contacts: [] } }));
 		await use(context);
