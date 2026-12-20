@@ -55,6 +55,7 @@
     loadDismissedNotams,
     notamDetailLine,
     recordDismissedNotam,
+    tfrRings,
     unseenNotams,
     type Notam
   } from '../lib/notams';
@@ -908,7 +909,7 @@
     if (!loggedIn || isNavHidden || get(lowBandwidthStore)) return;
     const loc = get(mavLocationStore);
     if (!loc) return;
-    let payload: { notams?: Notam[]; error?: string; state?: string | null };
+    let payload: { notams?: Notam[]; error?: string };
     try {
       const res = await fetch(`/api/notams?lat=${loc.lat}&lon=${loc.lng}`);
       if (!res.ok) {
@@ -922,8 +923,8 @@
     }
     const all = payload.notams ?? [];
     // A transient upstream failure must not blank an overlay still in effect.
-    if (!payload.error && payload.state != null) {
-      tfrOverlaysStore.set(all.filter((n) => n.boundary));
+    if (!payload.error) {
+      tfrOverlaysStore.set(all.filter((n) => tfrRings(n).length > 0));
     } else {
       scheduleNotamRetry();
     }

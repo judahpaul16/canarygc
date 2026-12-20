@@ -90,17 +90,19 @@ export function tfrPopupHtml(n: Notam): string {
 }
 
 // Active TFRs as restricted airspace zones for the optimizer and mission
-// validation. The vertical band runs from the surface to the notice's ceiling,
-// so flight above the ceiling validates clean.
+// validation, one per area. The vertical band runs from the surface to the
+// area's ceiling, so flight above the ceiling validates clean.
 export function tfrZones(notams: Notam[]): AirspaceZone[] {
-  return notams
-    .filter((n): n is Notam & { boundary: [number, number][] } => !!n.boundary && n.boundary.length >= 3)
-    .map((n) => ({
-      name: `TFR ${n.id}`,
-      restricted: true,
-      polygon: [n.boundary],
-      type: 'TFR',
-      lowerM: 0,
-      ...(n.ceilingM !== undefined ? { upperM: n.ceilingM } : {})
-    }));
+  return notams.flatMap((n) =>
+    (n.areas?.length ? n.areas : n.boundary ? [{ boundary: n.boundary, ceilingM: n.ceilingM }] : [])
+      .filter((a) => a.boundary.length >= 3)
+      .map((a) => ({
+        name: `TFR ${n.id}`,
+        restricted: true,
+        polygon: [a.boundary],
+        type: 'TFR',
+        lowerM: 0,
+        ...(a.ceilingM !== undefined ? { upperM: a.ceilingM } : {})
+      }))
+  );
 }
