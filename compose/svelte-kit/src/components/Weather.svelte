@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import weatherCodes from '../lib/weathercodes.json';
   import { mavLocationStore } from '../stores/mavlinkStore';
+  import { showModal } from '../lib/overlays';
+  import WeatherDetails from './WeatherDetails.svelte';
   import { m } from '#lib/paraglide/messages.js';
 
   type WeatherCode = {
@@ -127,6 +129,10 @@
     }
   }
 
+  function openDetails() {
+    showModal({ title: m.weather_details_title(), content: '', body: WeatherDetails });
+  }
+
   onMount(() => {
     fetchWeather();
     const interval = setInterval(fetchWeather, 60000); // Update every 1 minute
@@ -138,7 +144,13 @@
 </script>
 
 {#if isDashboard}
-  <div class="weather min-w-max h-full max-h-[190px] overflow-y-visible text-center transform translate-y-[-10px]">
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    title={m.weather_details_open()}
+    onclick={openDetails}
+    class="weather min-w-max h-full max-h-[190px] overflow-y-visible text-center transform translate-y-[-10px]"
+  >
     {#if error}
       <div class="error">{error}</div>
     {:else}
@@ -149,10 +161,14 @@
       <div class="weather-detail rain">{m.weather_rain_chance({ chance: rainChance })}</div>
       <div class="weather-detail temp">{m.weather_temp({ temp: temperature })}</div>
     {/if}
-  </div>
+  </button>
 {:else}
-  <div
-    class="weather rounded-2xl h-full overflow-y-auto p-4"
+  <button
+    type="button"
+    aria-haspopup="dialog"
+    title={m.weather_details_open()}
+    onclick={openDetails}
+    class="weather w-full rounded-2xl h-full overflow-y-auto p-4"
   >
   <div class="weather-header">{m.weather_advisory()}</div>
     {#if error}
@@ -165,7 +181,7 @@
       <div class="weather-detail temp">{m.weather_temp({ temp: temperature })}</div>
     {/if}
     <div class="location-badge"><i class="fas fa-location-dot"></i> {m.weather_based_on()}</div>
-  </div>
+  </button>
 {/if}
 
 <style>
@@ -177,6 +193,16 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    cursor: pointer;
+  }
+
+  .weather:hover {
+    filter: brightness(1.15);
+  }
+
+  .weather:focus-visible {
+    outline: 2px solid #66e1ff;
+    outline-offset: -2px;
   }
 
   .weather > img {

@@ -217,19 +217,63 @@ iframe {
   border-radius: var(--radius-surface);
 }
 
-.leaflet-control-attribution {
-  display: inline-flex;
-  width: 100% !important;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.5em !important;
-  margin: 10px !important;
-  border-radius: var(--radius-control);
+.basemap-brightened {
+  filter: brightness(2.4);
 }
-.leaflet-control-attribution a {
+.leaflet-control-attribution,
+.maplibregl-ctrl-attrib {
+  max-width: calc(100vw - 96px);
+}
+#threedmap .maplibregl-ctrl-attrib {
+  box-sizing: border-box;
+}
+#threedmap .maplibregl-ctrl-attrib-button {
+  top: auto;
+  bottom: 0;
+}
+.maplibregl-ctrl-attrib-inner {
+  line-height: 1.2;
+}
+@media (min-width: 991px) {
+  .leaflet-control-attribution,
+  .maplibregl-ctrl-attrib {
+    max-width: clamp(10rem, calc(100vw - 1090px), 28rem);
+  }
+}
+.leaflet-container .leaflet-control-attribution {
   display: flex;
   align-items: center;
-  gap: 5px;
+  width: fit-content;
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #000000;
+}
+.leaflet-control-attribution .attribution-credits {
+  display: none;
+  padding: 2px 4px 2px 8px;
+}
+.leaflet-control-attribution.attribution-open .attribution-credits {
+  display: block;
+}
+.leaflet-control-attribution .attribution-toggle {
+  flex: none;
+  align-self: flex-end;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill-rule='evenodd' viewBox='0 0 20 20'%3E%3Cpath d='M4 10a6 6 0 1 0 12 0 6 6 0 1 0-12 0m5-3a1 1 0 1 0 2 0 1 1 0 1 0-2 0m0 3a1 1 0 1 1 2 0v3a1 1 0 1 1-2 0'/%3E%3C/svg%3E") center / 24px no-repeat;
+  cursor: pointer;
+}
+.leaflet-control-attribution .attribution-toggle:focus-visible {
+  outline: 2px solid #0096ff;
+}
+.leaflet-control-attribution .leaflet-attribution-flag {
+  display: inline-block !important;
+  vertical-align: middle;
 }
 .leaflet-control-attribution a:hover {
   color: #3182ce;

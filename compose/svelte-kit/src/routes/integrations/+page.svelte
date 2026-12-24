@@ -68,11 +68,7 @@
     camera.url = detectedStream.uri;
   }
 
-  const TILE_PLACEHOLDER = {
-    light: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    satellite: 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}'
-  };
+  const TILE_PLACEHOLDER = resolveTiles();
 
   // The page search hides panels whose title and field words miss the query,
   // so a long settings page narrows to the one being looked for.

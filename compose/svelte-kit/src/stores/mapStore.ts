@@ -6,7 +6,10 @@ export const mapStore = writable<L.Map | null>(null);
 export const markersStore = writable<Map<number, L.Marker>>(new Map());
 export const polylinesStore = writable<Map<string, L.Polyline>>(new Map());
 export const mapTypeStore = sessionString('map.type', 'Satellite');
-export const mapTileLayerStore = writable<L.TileLayer | null>(null);
+export const mapTileLayerStore = writable<L.Layer | null>(null);
+export const showRadarStore = sessionBool('map.showRadar', false);
+export const mavPillOpenStore = sessionBool('map.mavPillOpen', true);
+export const mapCreditsOpenStore = writable(false);
 export const mapZoomStore = writable<number>(18);
 export const lockViewStore = sessionBool('map.lockView', true);
 // Bumped when a locked map is dragged, so the lock button pulses to explain

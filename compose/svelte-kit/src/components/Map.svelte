@@ -13,7 +13,10 @@
     lockNudgeStore,
     mapFocusStore,
     threeDMapStore,
-    missionPathsStore
+    missionPathsStore,
+    showRadarStore,
+    mavPillOpenStore,
+    mapCreditsOpenStore
   } from '../stores/mapStore';
   import { mavLocationStore, mavAltitudeStore, mavTypeStore, fcProtocolStore, fcFirmwareStore } from '../stores/mavlinkStore';
   import { smoothLocationStore, smoothHeadingStore } from '../lib/smooth-telemetry';
@@ -51,7 +54,18 @@
   import { ceilingColor, ceilingPopupHtml, obstacleColor, obstaclePopupHtml } from '../lib/hazards';
   import { pointInPolygon } from '../lib/geo';
   import { tfrRings } from '../lib/notams';
-  import { resolveTiles, nativeMaxZoom, type TileSources } from '../lib/tiles';
+  import { resolveTiles, type TileSources } from '../lib/tiles';
+  import { createBasemapLayer, MAP_MAX_ZOOM } from '../lib/basemap-layer';
+  import { addCollapsibleAttribution, closeMapCredits } from '../lib/collapsible-attribution';
+  import {
+    RADAR_ATTRIBUTION,
+    RADAR_NATIVE_MAX_ZOOM,
+    RADAR_OPACITY,
+    RADAR_REFRESH_MS,
+    RADAR_WMS_PARAMS,
+    radarFrame,
+    radarWmsUrl
+  } from '../lib/radar';
   import { refreshAirspace, refreshHazards, fetchAirspaceForBbox, fetchHazardsForBbox } from '../lib/preflight';
   import ThreeDMap from './3DMap.svelte';
   import type * as pkg from 'maplibre-gl';
@@ -170,6 +184,7 @@
   });
 
   let L: typeof import('leaflet');
+  let maplibreGL: typeof import('@maplibre/maplibre-gl-leaflet').maplibreGL;
   let leafletMap: L.Map | null = $derived($mapStore);
   let threeDMap: pkg.Map | null = $derived($threeDMapStore);
   let mapType: string = $derived($mapTypeStore);
@@ -301,6 +316,7 @@
       await loadTileConfig();
       // Load and initialize Leaflet
       L = (await import('leaflet')).default;
+      ({ maplibreGL } = await import('@maplibre/maplibre-gl-leaflet'));
       if (id !== null) initializeLeafletMap(id);
       else initializeLeafletMap();
     } catch (error) {
@@ -439,19 +455,14 @@
     return darkMode ? tileSources.dark : tileSources.light;
   }
 
-  // The map zooms past any source's native depth; Leaflet upscales beyond each
-  // layer's maxNativeZoom so deep zooms stay usable instead of going blank.
-  const MAP_MAX_ZOOM = 22;
+  let basemapUrl = '';
 
-  function tileLayerFor(url: string, satellite: boolean): L.TileLayer {
-    const options: L.TileLayerOptions = {
-      minZoom: 0,
-      maxZoom: MAP_MAX_ZOOM,
-      maxNativeZoom: nativeMaxZoom(url),
-      attribution: satellite ? tileSources.satelliteAttribution : tileSources.osmAttribution
-    };
-    if (satellite) options.subdomains = ['mt0', 'mt1', 'mt2', 'mt3'];
-    return L.tileLayer(url, options);
+  function showBasemap(url: string) {
+    if (!leafletMap) return;
+    currentTileLayer?.remove();
+    currentTileLayer = createBasemapLayer(L, maplibreGL, url).addTo(leafletMap);
+    basemapUrl = url;
+    mapTileLayerStore.set(currentTileLayer);
   }
 
   // setView centers the viewport; panBy shifts that point to the window center.
@@ -529,7 +540,8 @@
     const restored3D = mapType.toLowerCase() === '3d';
     let threedmap = document.getElementById('threedmap')!;
     if (threedmap) threedmap.style.display = restored3D ? 'block' : 'none';
-    leafletMap = L.map(id);
+    leafletMap = L.map(id, { minZoom: 0, maxZoom: MAP_MAX_ZOOM, attributionControl: false });
+    addCollapsibleAttribution(L, leafletMap, m.map_toggle_attribution());
     centerInWindow(mavLocation, zoom);
     if (restored3D) {
       document.getElementById(id)!.style.display = 'none';
@@ -537,15 +549,13 @@
       mapTypeStore.set(mapType);
       mapTileLayerStore.set(null);
     } else if (mapType.toLowerCase() === 'openstreetmap') {
-      currentTileLayer = tileLayerFor(osmTileUrl(), false).addTo(leafletMap);
+      showBasemap(osmTileUrl());
       mapType = 'OpenStreetMap';
       mapTypeStore.set(mapType);
-      mapTileLayerStore.set(currentTileLayer);
     } else {
-      currentTileLayer = tileLayerFor(tileSources.satellite, true).addTo(leafletMap);
+      showBasemap(tileSources.satellite);
       mapType = 'Satellite';
       mapTypeStore.set(mapType);
-      mapTileLayerStore.set(currentTileLayer);
     }
     updateMAVMarker();
 
@@ -1097,7 +1107,15 @@
     tfrLayer = group;
   }
 
+  let mavPillOpen = $derived($mavPillOpenStore && !$mapCreditsOpenStore);
+
+  function toggleMavPill() {
+    mavPillOpenStore.set(!mavPillOpen);
+    closeMapCredits();
+  }
+
   function toggleMap() {
+    closeMapCredits();
     if (currentTileLayer) {
         currentTileLayer.remove();
     }
@@ -1108,9 +1126,8 @@
       threedmap.style.display = 'none';
       mapType = 'OpenStreetMap';
       map.classList.remove('satellite');
-      currentTileLayer = tileLayerFor(osmTileUrl(), false).addTo(leafletMap);
+      showBasemap(osmTileUrl());
       mapTypeStore.set(mapType);
-      mapTileLayerStore.set(currentTileLayer);
       // A session restored straight into 3D booted Leaflet in a hidden div.
       leafletMap.invalidateSize();
       centerInWindow(get(mavLocationStore) as L.LatLng, get(mapZoomStore));
@@ -1121,9 +1138,8 @@
       threedmap.style.display = 'none';
       mapType = 'Satellite';
       map.classList.add('satellite');
-      currentTileLayer = tileLayerFor(tileSources.satellite, true).addTo(leafletMap);
+      showBasemap(tileSources.satellite);
       mapTypeStore.set(mapType);
-      mapTileLayerStore.set(currentTileLayer);
     } else if (leafletMap && mapType.toLowerCase() === 'satellite') {
       map.style.display = 'none';
       threedmap.style.display = 'block';
@@ -1235,6 +1251,43 @@
 
   function toggleTraffic() {
     showTrafficStore.set(!get(showTrafficStore));
+  }
+
+  function toggleRadar() {
+    showRadarStore.set(!get(showRadarStore));
+  }
+
+  const RADAR_PANE = 'radar';
+  const RADAR_PANE_Z_BETWEEN_TILES_AND_CEILINGS = '401';
+  let radarLayer: L.TileLayer.WMS | null = null;
+
+  function renderRadar() {
+    if (!L || !leafletMap) return;
+    if (!get(showRadarStore) || hideOverlay) {
+      radarLayer?.remove();
+      radarLayer = null;
+      return;
+    }
+    if (radarLayer) return;
+    if (!leafletMap.getPane(RADAR_PANE)) {
+      const pane = leafletMap.createPane(RADAR_PANE);
+      pane.style.zIndex = RADAR_PANE_Z_BETWEEN_TILES_AND_CEILINGS;
+      pane.style.pointerEvents = 'none';
+    }
+    radarLayer = L.tileLayer
+      .wms(radarWmsUrl(radarFrame(Date.now())), {
+        ...RADAR_WMS_PARAMS,
+        pane: RADAR_PANE,
+        opacity: RADAR_OPACITY,
+        maxZoom: MAP_MAX_ZOOM,
+        maxNativeZoom: RADAR_NATIVE_MAX_ZOOM,
+        attribution: RADAR_ATTRIBUTION
+      })
+      .addTo(leafletMap);
+  }
+
+  function refreshRadar() {
+    if (!get(lowBandwidthStore)) radarLayer?.setUrl(radarWmsUrl(radarFrame(Date.now())));
   }
 
   // A pane above the polygon fills (overlayPane is 400) but below the mission
@@ -1608,12 +1661,10 @@
     const dark = $darkModeStore;
     const sources = tileSources;
     untrack(() => {
-      const layer = get(mapTileLayerStore) as L.TileLayer | null;
-      if (!layer) return;
+      if (!get(mapTileLayerStore)) return;
       const url =
         get(mapTypeStore) === 'Satellite' ? sources.satellite : dark ? sources.dark : sources.light;
-      layer.options.maxNativeZoom = nativeMaxZoom(url);
-      layer.setUrl(url);
+      if (url !== basemapUrl) showBasemap(url);
     });
   });
 
@@ -1757,6 +1808,17 @@
   $effect(() => {
     if (!$showTrafficStore || hideOverlay) return;
     const timer = setInterval(refreshTraffic, TRAFFIC_POLL_MS);
+    return () => clearInterval(timer);
+  });
+  $effect.pre(() => {
+    void $mapStore;
+    void $showRadarStore;
+    void hideOverlay;
+    untrack(() => renderRadar());
+  });
+  $effect(() => {
+    if (!$showRadarStore || hideOverlay) return;
+    const timer = setInterval(refreshRadar, RADAR_REFRESH_MS);
     return () => clearInterval(timer);
   });
 </script>
@@ -1906,6 +1968,19 @@
               class="fas fa-plane {$showTrafficStore ? 'text-[#38bdf8]' : ''}"
             ></i>
           </button>
+
+          <button
+            class="map-btn"
+            aria-label={m.map_toggle_radar()}
+            aria-pressed={$showRadarStore}
+            data-tip={$showRadarStore ? m.map_radar_hide() : m.map_radar_show()}
+            data-tip-pos="left"
+            onclick={toggleRadar}
+          >
+            <i
+              class="fas fa-cloud-showers-heavy {$showRadarStore ? 'text-[#a78bfa]' : ''}"
+            ></i>
+          </button>
         {/if}
       </div>
 
@@ -1951,6 +2026,23 @@
         class="text-black text-sm"
         style={!hideOverlay ? 'display: block;' : 'display: none;'}
       ></div>
+
+      {#if !hideOverlay}
+        <button
+          type="button"
+          class="mav-pill"
+          aria-label={m.map_toggle_position()}
+          aria-expanded={mavPillOpen}
+          onclick={toggleMavPill}
+        >
+          <i class="fas fa-location-crosshairs"></i>
+          {#if mavPillOpen}
+            <span>{$mavLocationStore.lat.toFixed(6)}, {$mavLocationStore.lng.toFixed(6)}</span>
+            <span><i class="far fa-compass"></i> {((Math.round(mavHeading) % 360) + 360) % 360}°</span>
+            <span><i class="fas fa-arrow-up"></i> {Number($mavAltitudeStore).toFixed(1)} m</span>
+          {/if}
+        </button>
+      {/if}
 
       {#if isFullscreen}
         <div class="docks">
@@ -2441,6 +2533,10 @@
     z-index: 1000;
   }
 
+  .mav-pill {
+    display: none;
+  }
+
   /* An overlay layer that passes clicks through to the map except where a dock
      sits, so each dock floats and drags independently. */
   .docks {
@@ -2716,15 +2812,33 @@
       font-size: 0.75rem;
     }
 
-    /* The attribution bar spans the window bottom at this width, so the
-       location pill rides above it instead of overlapping. */
     #location-display {
+      display: none !important;
+    }
+
+    .mav-pill {
+      position: absolute;
+      left: 2px;
+      bottom: 2px;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      height: 24px;
+      min-width: 24px;
+      justify-content: center;
+      padding: 0 0.4rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.85);
+      color: #000000;
       font-size: 0.65rem;
-      line-height: 1.35;
-      max-width: min(78vw, calc(var(--ww) - 3rem));
-      bottom: 2.8rem;
-      left: 6px;
-      padding: 3px 6px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mav-pill[aria-expanded='false'] {
+      width: 24px;
+      padding: 0;
     }
 
     .map-container :global(.leaflet-control-attribution),

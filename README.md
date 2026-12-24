@@ -100,8 +100,10 @@ The reference hardware build (Raspberry Pi 4B, Holybro S500 V2, camera, and 4G m
 * WebRTC camera feed via [MediaMTX](https://github.com/bluenviron/mediamtx) from a Raspberry Pi camera (with in-flight CAM0/CAM1 switching), an RTSP/RTMP/SRT stream, or a USB capture device.
 
 **Maps and airspace** (2D Leaflet, 3D MapLibre)
-* One persistent map behind every page with curved waypoint legs and session-persistent toggles, plus light, dark, and hybrid-satellite basemaps from a MapTiler key or keyless fallbacks, each overridable with a custom XYZ URL.
+* One persistent map behind every page with curved waypoint legs and session-persistent toggles, plus light, dark, and hybrid-satellite basemaps from a MapTiler key or keyless fallbacks, each overridable with a custom XYZ or map style URL.
 * Airspace, LAANC ceiling grid, obstacle, and live ADS-B traffic overlays on both maps, from [OpenAIP](https://www.openaip.net) with a key or the FAA's keyless US layers, each with a plain-language popup.
+* Keyless NOAA weather radar overlay for the US on both maps, off by default.
+* Weather details from the dashboard or mission planner: flight category, visibility in statute miles, cloud ceiling, the nearest METARs and TAF, and the model forecast at the vehicle.
 
 **Mission planning**
 * Plans are stored autopilot-neutral and adjusted to the connected autopilot on upload, ArduPilot running the full command set and PX4 reporting what it substitutes or skips.

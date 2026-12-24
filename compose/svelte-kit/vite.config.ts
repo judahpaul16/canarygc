@@ -42,7 +42,8 @@ export default defineConfig({
 	    'mavlink-mappings/dist/lib/common',
 	    'mavlink-mappings/dist/lib/ardupilotmega',
 	    'leaflet',
-	    'maplibre-gl'
+	    'maplibre-gl',
+	    '@maplibre/maplibre-gl-leaflet'
 	  ]
 	}
 });

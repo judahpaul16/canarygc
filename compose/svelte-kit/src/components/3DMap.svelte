@@ -8,7 +8,16 @@
     smoothPitchStore,
     smoothAltitudeStore
   } from '../lib/smooth-telemetry';
-  import { mapZoomStore, lockViewStore, lockNudgeStore, mapTypeStore, threeDMapStore, mapWindowStore, mapFullscreenStore, missionPathsStore } from '../stores/mapStore';
+  import { mapZoomStore, lockViewStore, lockNudgeStore, mapTypeStore, threeDMapStore, mapWindowStore, mapFullscreenStore, missionPathsStore, showRadarStore } from '../stores/mapStore';
+  import { collapseMaplibreAttribution } from '../lib/collapsible-attribution';
+  import {
+    RADAR_ATTRIBUTION,
+    RADAR_NATIVE_MAX_ZOOM,
+    RADAR_OPACITY,
+    RADAR_REFRESH_MS,
+    radarFrame,
+    radarTileTemplate
+  } from '../lib/radar';
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { createMav3DLayer, type Mav3DState } from '../lib/mav-3d-layer';
   import { vehicleClass } from '../lib/flight-modes';
@@ -19,7 +28,8 @@
     showCeilingsStore,
     obstaclesStore,
     showObstaclesStore,
-    tfrOverlaysStore
+    tfrOverlaysStore,
+    lowBandwidthStore
   } from '../stores/safetyStore';
   import { trafficStore, trafficThreatsStore, showTrafficStore } from '../stores/trafficStore';
   import { missionPlanActionsStore } from '../stores/missionPlanStore';
@@ -34,7 +44,7 @@
   import { get } from 'svelte/store';
   import * as pkg from 'maplibre-gl';
   import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-  import type { GeoJSONSource, ExpressionSpecification } from 'maplibre-gl';
+  import type { GeoJSONSource, RasterTileSource, ExpressionSpecification } from 'maplibre-gl';
   const { Map, Marker, NavigationControl, setWorkerUrl } = pkg;
   setWorkerUrl(maplibreWorkerUrl);
 
@@ -219,6 +229,37 @@
     setLayerVisibility(m, ['obstacles-circle'], get(showObstaclesStore) && !hideOverlay);
   }
 
+  const RADAR_LAYER = 'radar';
+
+  function renderRadar3D() {
+    const m = map;
+    if (!m || !m.getLayer('satellite')) return;
+    const visible = get(showRadarStore) && !hideOverlay;
+    if (!visible) {
+      if (m.getLayer(RADAR_LAYER)) m.removeLayer(RADAR_LAYER);
+      if (m.getSource(RADAR_LAYER)) m.removeSource(RADAR_LAYER);
+      return;
+    }
+    if (m.getSource(RADAR_LAYER)) return;
+    m.addSource(RADAR_LAYER, {
+      type: 'raster',
+      tiles: [radarTileTemplate(radarFrame(Date.now()))],
+      tileSize: 256,
+      maxzoom: RADAR_NATIVE_MAX_ZOOM,
+      attribution: RADAR_ATTRIBUTION
+    });
+    m.addLayer(
+      { id: RADAR_LAYER, type: 'raster', source: RADAR_LAYER, paint: { 'raster-opacity': RADAR_OPACITY } },
+      m.getLayer('ceilings-fill') ? 'ceilings-fill' : undefined
+    );
+  }
+
+  function refreshRadar3D() {
+    if (get(lowBandwidthStore)) return;
+    const source = map?.getSource(RADAR_LAYER) as RasterTileSource | undefined;
+    source?.setTiles([radarTileTemplate(radarFrame(Date.now()))]);
+  }
+
   // Traffic contacts are DOM markers so each one rotates to its track and
   // takes a click; the map keys them by contact id and prunes stale ones.
   let trafficMarkers = new globalThis.Map<string, pkg.Marker>();
@@ -389,6 +430,7 @@
       canvasContextAttributes: {antialias: true, powerPreference: 'high-performance'}
     });
     map = m;
+    collapseMaplibreAttribution(m.getContainer());
 
     // The 'building' layer in the streets vector source contains building-height
     // data from OpenStreetMap.
@@ -505,6 +547,8 @@
                 'raster-opacity': 0.5
             }
         });
+
+        renderRadar3D();
 
         // Overlay stack mirrors the 2D pane order: ceilings under airspace
         // under obstacles; mission lines and DOM markers land above them.
@@ -746,6 +790,16 @@
     untrack(() => renderTraffic3D());
   });
   $effect(() => {
+    void $showRadarStore;
+    void hideOverlay;
+    untrack(() => renderRadar3D());
+  });
+  $effect(() => {
+    if (!$showRadarStore || hideOverlay) return;
+    const timer = setInterval(refreshRadar3D, RADAR_REFRESH_MS);
+    return () => clearInterval(timer);
+  });
+  $effect(() => {
     void $missionPathsStore;
     untrack(() => renderMissionPaths3D());
   });
@@ -768,4 +822,7 @@
   #threedmap :global(.maplibregl-ctrl-bottom-left) { bottom: 14px; left: 14px; }
   #threedmap :global(.maplibregl-ctrl-bottom-right) { bottom: 14px; right: 14px; }
   #threedmap :global(.maplibregl-ctrl) { margin: 0; }
+  @media (max-width: 990px) {
+    #threedmap :global(.maplibregl-ctrl-bottom-right) { bottom: 10px; right: 10px; }
+  }
 </style>
