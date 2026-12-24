@@ -1,4 +1,4 @@
-import { mount, unmount } from 'svelte';
+import { mount, unmount, type Component } from 'svelte';
 import Modal from '../components/Modal.svelte';
 import ToastHost from '../components/ToastHost.svelte';
 import { pushToast, dismissToast } from '../stores/toastStore';
@@ -22,6 +22,7 @@ export interface ModalOptions {
   title: string;
   content: string;
   html?: boolean;
+  body?: Component;
   confirmation?: boolean;
   notification?: boolean;
   confirmLabel?: string;
@@ -96,6 +97,7 @@ export function showModal(options: ModalOptions): () => void {
       title: options.title,
       content: options.content,
       html: options.html ?? false,
+      body: options.body ?? null,
       isOpen: true,
       confirmation: options.confirmation ?? false,
       notification: options.notification ?? false,

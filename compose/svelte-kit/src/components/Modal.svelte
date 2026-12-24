@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Component } from 'svelte';
   import { m } from '#lib/paraglide/messages.js';
 
   interface Props {
     title: string;
     content: string;
     html?: boolean;
+    body?: Component | null;
     isOpen?: boolean;
     confirmation?: boolean;
     notification?: boolean;
@@ -29,6 +30,7 @@
     title,
     content,
     html = false,
+    body: Body = null,
     isOpen = $bindable(false),
     confirmation = false,
     notification = false,
@@ -98,7 +100,7 @@
   <div class="elevated-surface fixed inset-0 flex items-center justify-center z-50 bg-[#00000090] p-4 backdrop-blur-xs"
   >
     <button type="button" aria-label={m.modal_close_dialog()} class="absolute inset-0 h-full w-full cursor-default" onclick={closeModal}></button>
-    <div class="container relative z-10 rounded-2xl shadow-2xl w-full {html ? 'max-w-lg' : 'max-w-md'}" role="dialog" aria-modal="true">
+    <div class="container relative z-10 rounded-2xl shadow-2xl w-full {Body ? 'max-w-2xl' : html ? 'max-w-lg' : 'max-w-md'}" role="dialog" aria-modal="true" aria-label={title}>
       <div class="relative border-b" style="border-color: rgb(from var(--fontColor) r g b / 0.12);">
         <div class="px-5 py-3 text-lg font-semibold">
           {title}
@@ -109,7 +111,9 @@
       </div>
       <form>
         <div class="modal-body px-5 py-4 whitespace-pre-line max-h-[70vh] overflow-y-auto">
-          {#if html}
+          {#if Body}
+            <Body />
+          {:else if html}
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- html is an opt-in flag; callers pass app-built markup with FAA values escaped -->
             {@html content}
           {:else}{content}{/if}

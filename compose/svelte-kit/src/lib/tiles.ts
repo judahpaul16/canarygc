@@ -4,7 +4,8 @@
 // overridden with a custom XYZ tile URL from the Integrations settings.
 
 const OSM_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const CARTO_DARK_URL = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const openFreeMapStyle = (name: string) => `https://tiles.openfreemap.org/styles/${name}`;
+const OPENFREEMAP_DARK_URL = openFreeMapStyle('dark');
 // Google hybrid: satellite imagery with roads and labels, no key required.
 const GOOGLE_HYBRID_URL = 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}';
 
@@ -14,6 +15,31 @@ const CARTO_ATTR =
 const MAPTILER_ATTR =
   '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const GOOGLE_ATTR = 'Imagery &copy; <a href="https://www.google.com/maps">Google</a>';
+const OPENFREEMAP_ATTR =
+  '<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const ESRI_ATTR = 'Tiles &copy; <a href="https://www.esri.com">Esri</a>';
+const OPENTOPOMAP_ATTR = `${OSM_ATTR}, SRTM, &copy; <a href="https://opentopomap.org">OpenTopoMap</a>`;
+const USGS_ATTR = 'Imagery: <a href="https://www.usgs.gov">USGS</a>';
+
+export function attributionFor(url: string): string {
+  if (url.includes('api.maptiler.com')) return MAPTILER_ATTR;
+  if (url.includes('google.com/vt')) return GOOGLE_ATTR;
+  if (url.includes('tiles.openfreemap.org')) return OPENFREEMAP_ATTR;
+  if (url.includes('basemaps.cartocdn.com')) return CARTO_ATTR;
+  if (url.includes('opentopomap.org')) return OPENTOPOMAP_ATTR;
+  if (url.includes('tile.openstreetmap.org')) return OSM_ATTR;
+  if (url.includes('arcgisonline.com')) return ESRI_ATTR;
+  if (url.includes('basemap.nationalmap.gov')) return USGS_ATTR;
+  return '';
+}
+
+export function isVectorStyle(url: string): boolean {
+  return !url.includes('{z}');
+}
+
+function needsMissingCartoKey(url: string): boolean {
+  return url.includes('basemaps.cartocdn.com') && !/[?&]key=[^&]/.test(url);
+}
 
 // Builds a MapTiler raster tile URL for a style. MapTiler styles need a key,
 // so they surface as presets only once one is set.
@@ -30,6 +56,7 @@ export function nativeMaxZoom(url: string): number {
   if (url.includes('tile.openstreetmap.org')) return 19;
   if (url.includes('opentopomap.org')) return 17;
   if (url.includes('basemap.nationalmap.gov')) return 16;
+  if (url.includes('arcgisonline.com/ArcGIS/rest/services/Canvas/')) return 16;
   if (url.includes('arcgisonline.com')) return 19;
   return 19;
 }
@@ -38,18 +65,17 @@ export function nativeMaxZoom(url: string): number {
 export const TILE_PRESETS: Record<'light' | 'dark' | 'satellite', { label: string; url: string }[]> = {
   light: [
     { label: 'OpenStreetMap', url: OSM_URL },
-    { label: 'CARTO Voyager', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' },
-    { label: 'CARTO Positron', url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png' },
-    { label: 'CARTO Positron (no labels)', url: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png' },
+    { label: 'OpenFreeMap Liberty', url: openFreeMapStyle('liberty') },
+    { label: 'OpenFreeMap Bright', url: openFreeMapStyle('bright') },
+    { label: 'OpenFreeMap Positron', url: openFreeMapStyle('positron') },
     { label: 'Esri Topographic', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}' },
     { label: 'Esri Streets', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}' },
     { label: 'Esri Light Gray', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}' },
     { label: 'OpenTopoMap', url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png' }
   ],
   dark: [
-    { label: 'CARTO Dark Matter', url: CARTO_DARK_URL },
-    { label: 'CARTO Dark (no labels)', url: 'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png' },
-    { label: 'CARTO Dark (labels only)', url: 'https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png' },
+    { label: 'OpenFreeMap Dark', url: OPENFREEMAP_DARK_URL },
+    { label: 'OpenFreeMap Fiord', url: openFreeMapStyle('fiord') },
     { label: 'Esri Dark Gray', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}' }
   ],
   satellite: [
@@ -96,24 +122,18 @@ export interface TileSources {
   light: string;
   dark: string;
   satellite: string;
-  osmAttribution: string;
-  satelliteAttribution: string;
+}
+
+function usableOverride(url: string | undefined): string {
+  const trimmed = url?.trim() ?? '';
+  return needsMissingCartoKey(trimmed) ? '' : trimmed;
 }
 
 export function resolveTiles(config: TileConfig = {}): TileSources {
   const key = config.maptilerKey?.trim() || '';
-  const light = config.lightUrl?.trim() || (key ? maptilerTileUrl('streets-v2', key) : OSM_URL);
-  const dark = config.darkUrl?.trim() || (key ? maptilerTileUrl('streets-v2-dark', key) : CARTO_DARK_URL);
-  const satellite = config.satelliteUrl?.trim() || (key ? maptilerTileUrl('hybrid', key, 'jpg') : GOOGLE_HYBRID_URL);
-
-  const usingMaptilerBase = !config.lightUrl && !config.darkUrl && Boolean(key);
-  const usingMaptilerSat = !config.satelliteUrl && Boolean(key);
-
   return {
-    light,
-    dark,
-    satellite,
-    osmAttribution: usingMaptilerBase ? MAPTILER_ATTR : key ? CARTO_ATTR : OSM_ATTR,
-    satelliteAttribution: usingMaptilerSat ? MAPTILER_ATTR : GOOGLE_ATTR
+    light: usableOverride(config.lightUrl) || (key ? maptilerTileUrl('streets-v2', key) : OSM_URL),
+    dark: usableOverride(config.darkUrl) || (key ? maptilerTileUrl('streets-v2-dark', key) : OPENFREEMAP_DARK_URL),
+    satellite: usableOverride(config.satelliteUrl) || (key ? maptilerTileUrl('hybrid', key, 'jpg') : GOOGLE_HYBRID_URL)
   };
 }
