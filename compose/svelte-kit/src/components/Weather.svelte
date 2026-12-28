@@ -246,6 +246,6 @@
   }
 
   .weather-detail.wind {
-    color: #66e1ff;
+    color: var(--accentText);
   }
 </style>

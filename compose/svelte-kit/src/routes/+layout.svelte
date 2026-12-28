@@ -45,6 +45,7 @@
   import Offline from '../components/Offline.svelte';
   import GuidancePanel from '../components/GuidancePanel.svelte';
   import Map from '../components/Map.svelte';
+  import { offerGamepadOnConnect } from '../lib/gamepad-session';
   import { locales, getLocale, setLocale, type Locale } from '#lib/paraglide/runtime.js';
   import { m } from '#lib/paraglide/messages.js';
   import { notify, type NotificationType } from '../lib/overlays';
@@ -1022,7 +1023,10 @@
     const teardownCallouts = initCallouts();
     const teardownAlerts = initAlerts();
 
+    const stopGamepadOffer = offerGamepadOnConnect(() => !isNavHidden);
+
     return () => {
+      stopGamepadOffer();
       clearTimeout(startupTimer);
       clearInterval(checkCookieInterval);
       clearInterval(statusCheckInterval);

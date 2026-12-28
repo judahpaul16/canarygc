@@ -1,8 +1,3 @@
-// Basemap tile sources for the 2D map. With a MapTiler key the map uses
-// MapTiler's rich raster styles (a proper dark map and a labeled hybrid
-// satellite); without one it falls back to keyless sources. Any mode can be
-// overridden with a custom XYZ tile URL from the Integrations settings.
-
 const OSM_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 const openFreeMapStyle = (name: string) => `https://tiles.openfreemap.org/styles/${name}`;
 const OPENFREEMAP_DARK_URL = openFreeMapStyle('dark');
@@ -133,7 +128,7 @@ export function resolveTiles(config: TileConfig = {}): TileSources {
   const key = config.maptilerKey?.trim() || '';
   return {
     light: usableOverride(config.lightUrl) || (key ? maptilerTileUrl('streets-v2', key) : OSM_URL),
-    dark: usableOverride(config.darkUrl) || (key ? maptilerTileUrl('streets-v2-dark', key) : OPENFREEMAP_DARK_URL),
+    dark: usableOverride(config.darkUrl) || OPENFREEMAP_DARK_URL,
     satellite: usableOverride(config.satelliteUrl) || (key ? maptilerTileUrl('hybrid', key, 'jpg') : GOOGLE_HYBRID_URL)
   };
 }

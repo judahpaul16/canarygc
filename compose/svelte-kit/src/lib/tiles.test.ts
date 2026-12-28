@@ -34,6 +34,14 @@ describe('nativeMaxZoom', () => {
   });
 });
 
+describe('default dark basemap', () => {
+  it('is OpenFreeMap Dark with or without a MapTiler key', () => {
+    expect(resolveTiles().dark).toBe('https://tiles.openfreemap.org/styles/dark');
+    expect(resolveTiles({ maptilerKey: 'abc' }).dark).toBe('https://tiles.openfreemap.org/styles/dark');
+    expect(resolveTiles({ maptilerKey: 'abc', darkUrl: ESRI_DARK }).dark).toBe(ESRI_DARK);
+  });
+});
+
 describe('isVectorStyle', () => {
   it('tells style documents from tile templates', () => {
     expect(isVectorStyle(resolveTiles().dark)).toBe(true);

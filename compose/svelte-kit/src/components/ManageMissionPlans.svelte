@@ -443,7 +443,7 @@
     top: 50%;
     transform: translateY(-40%);
     font-size: 0.7rem;
-    color: #8b95a5;
+    color: var(--mutedText);
     pointer-events: none;
   }
   .search-input {
@@ -458,7 +458,7 @@
     transition: border-color 0.2s;
   }
   .search-input::placeholder {
-    color: #8b95a5;
+    color: var(--mutedText);
   }
   .search-input:focus {
     border-color: #4e94f7;
@@ -470,7 +470,7 @@
     transform: translateY(-40%);
     font-size: 1rem;
     line-height: 1;
-    color: #8b95a5;
+    color: var(--mutedText);
     background: none;
     border: none;
     cursor: pointer;
@@ -572,7 +572,7 @@
     padding: 1.1rem 0.5rem;
     text-align: center;
     font-size: 0.72rem;
-    color: #8b95a5;
+    color: var(--mutedText);
   }
 
   /* Footer */

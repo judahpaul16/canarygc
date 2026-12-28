@@ -445,8 +445,6 @@
     mapZoomStore.set(zoom);
   }
 
-  // Basemap sources resolve from the MapTiler key and any per-mode overrides set
-  // in Integrations; the defaults use MapTiler's rich dark and hybrid styles.
   let tileSources = $state<TileSources>(resolveTiles());
 
   // Dark mode swaps to a genuine dark basemap rather than inverting the light
@@ -465,17 +463,18 @@
     mapTileLayerStore.set(currentTileLayer);
   }
 
-  // setView centers the viewport; panBy shifts that point to the window center.
   function centerInWindow(latlng: L.LatLngExpression, zoom?: number) {
     if (!leafletMap) return;
-    leafletMap.setView(latlng, zoom ?? leafletMap.getZoom(), { animate: false });
+    const targetZoom = zoom ?? leafletMap.getZoom();
     const w = isFullscreen ? null : get(mapWindowStore);
-    if (!w) return;
+    if (!w) {
+      leafletMap.setView(latlng, targetZoom, { animate: false });
+      return;
+    }
     const size = leafletMap.getSize();
-    leafletMap.panBy(
-      [size.x / 2 - (w.left + w.width / 2), size.y / 2 - (w.top + w.height / 2)],
-      { animate: false }
-    );
+    const offset = L.point(size.x / 2 - (w.left + w.width / 2), size.y / 2 - (w.top + w.height / 2));
+    const center = leafletMap.unproject(leafletMap.project(latlng, targetZoom).add(offset), targetZoom);
+    leafletMap.setView(center, targetZoom, { animate: false });
   }
 
   // Frames a boundary inside the map window rather than the full viewport.
@@ -1355,6 +1354,7 @@
         color: obstacleColor(obstacle.aglFt),
         weight: 2,
         fillOpacity: 0.9,
+        bubblingMouseEvents: false,
         renderer
       })
         .on('click', (ev) => openCombinedPopup((ev as L.LeafletMouseEvent).latlng))

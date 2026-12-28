@@ -166,11 +166,16 @@ function startMspGamepad(): void {
 	});
 }
 
+let connectDialogOpen = false;
+
 function openConnectDialog(): void {
+	if (connectDialogOpen) return;
+	connectDialogOpen = true;
 	let closed = false;
 	const close = () => {
 		if (closed) return;
 		closed = true;
+		connectDialogOpen = false;
 		unmount(instance);
 	};
 	const instance = mount(GamepadConnect, {
@@ -183,6 +188,15 @@ function openConnectDialog(): void {
 			onCancel: close
 		}
 	});
+}
+
+export function offerGamepadOnConnect(allowed: () => boolean = () => true): () => void {
+	const onConnect = () => {
+		if (get(gamepadActiveStore) || !allowed()) return;
+		openConnectDialog();
+	};
+	window.addEventListener('gamepadconnected', onConnect);
+	return () => window.removeEventListener('gamepadconnected', onConnect);
 }
 
 export function toggleGamepad(): void {
