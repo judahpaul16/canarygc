@@ -16,6 +16,7 @@ export function createBasemapLayer(
     const options = {
       style: url,
       fadeDuration: 0,
+      updateInterval: 0,
       className: url.endsWith('/styles/dark') ? 'basemap-brightened' : '',
       attributionControl: { customAttribution: attribution }
     };
