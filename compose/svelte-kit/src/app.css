@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   *,
@@ -23,6 +24,15 @@
   --secondaryColor: #e7e9ef;
   --tertiaryColor: #d7d7d7;
   --fontColor: #000000;
+  --accentText: #00718c;
+  --infoFill: #0077d2;
+  --onInfoFill: #ffffff;
+  --mutedText: #5f697a;
+  --placeholderText: #5f697a;
+  --controlIcon: #4b5563;
+  --warnIcon: #9a6400;
+  --surfaceShadow: 0 1px 2px hsl(225 20% 25% / 0.08), 0 3px 10px hsl(225 20% 25% / 0.1);
+  --frameShadow: 0 2px 12px hsl(225 20% 25% / 0.12);
   color-scheme: light;
 }
 
@@ -31,6 +41,15 @@ html.dark {
   --secondaryColor: #121212;
   --tertiaryColor: #2d2d2d;
   --fontColor: #ffffff;
+  --accentText: #66e1ff;
+  --infoFill: #62bbff;
+  --onInfoFill: var(--primaryColor);
+  --mutedText: #8b95a5;
+  --placeholderText: color-mix(in oklab, currentcolor 50%, transparent);
+  --controlIcon: #ffffff;
+  --warnIcon: #ffa704;
+  --surfaceShadow: 0 14px 38px rgba(0, 0, 0, 0.3);
+  --frameShadow: 0 0 20px rgba(0, 0, 0, 0.2);
   color-scheme: dark;
 }
 
@@ -358,7 +377,7 @@ iframe {
 
 .dashboard {
   opacity: 0;
-  box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--frameShadow);
   background-color: rgb(from var(--secondaryColor) r g b / 0.85) !important;
 }
 

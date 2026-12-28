@@ -123,8 +123,8 @@
   }
 
   .heading-pill {
-    background-color: #62bbff;
-    color: var(--primaryColor);
+    background-color: var(--infoFill);
+    color: var(--onInfoFill);
     font-size: 0.75rem;
     font-weight: 600;
     padding: 0.2rem 0.7rem;

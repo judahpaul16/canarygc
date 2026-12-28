@@ -48,7 +48,7 @@
   <div class="mini-col flex flex-col">
     <div class="mini-map shrink-0 h-48 w-48" use:mapWindow={{ overlay: false }}></div>
     <div class="hdop-strip flex justify-between w-full px-2 pt-2">
-      <span class="text-xs text-gray-400">
+      <span class="text-xs text-(--mutedText) dark:text-gray-400">
         <a href="https://en.wikipedia.org/wiki/Dilution_of_precision_(navigation)" target="_blank">
           <i class="far fa-question-circle relative">
             <div class="tooltip">&lt; 1:	{m.controls_dop_ideal()}
@@ -60,12 +60,12 @@
             </div>
           </i>
         </a>
-        HDOP: <span class="{mavSatellite.hdop > 20 ? 'text-red-300' : mavSatellite.hdop > 5 && mavSatellite.hdop < 20 ? 'text-yellow-300' : 'text-green-300'}">
+        HDOP: <span class="{mavSatellite.hdop > 20 ? 'text-red-700 dark:text-red-300' : mavSatellite.hdop > 5 && mavSatellite.hdop < 20 ? 'text-yellow-700 dark:text-yellow-300' : 'text-green-700 dark:text-green-300'}">
           {mavSatellite.hdop.toFixed(2)}
         </span>
       </span>
-      <span class="text-xs text-gray-400">
-        {m.controls_sats()} <span class="{mavSatellite.total < 6 ? 'text-red-300' : 'text-green-300'}">
+      <span class="text-xs text-(--mutedText) dark:text-gray-400">
+        {m.controls_sats()} <span class="{mavSatellite.total < 6 ? 'text-red-700 dark:text-red-300' : 'text-green-700 dark:text-green-300'}">
         {mavSatellite.total}</span>
       </span>
     </div>
@@ -78,13 +78,13 @@
     <div class="inputs column h-full flex flex-col items-center justify-center text-center min-w-[150px] overflow-auto gap-2 self-center">
       <form>
         <div id="max-speed-container" class="flex flex-col items-center">
-          <div class="label text-sm mb-1">{m.controls_max_speed()}<span class="text-xs text-gray-400 mt-1 ml-1">(m/s)</span></div>
+          <div class="label text-sm mb-1">{m.controls_max_speed()}<span class="text-xs text-(--mutedText) dark:text-gray-400 mt-1 ml-1">(m/s)</span></div>
           <input type="number" min="0" class="form-input mb-2" placeholder="10 m/s" bind:value={maxSpeed} />
         </div>
         {#if !surface}
           <div class="flex flex-col items-center justify-center">
             <div class="label text-sm mb-1">
-              {submarine ? m.controls_go_to_depth() : m.controls_go_to_altitude()}<span class="text-xs text-gray-400 mt-1 ml-1">(m)</span>
+              {submarine ? m.controls_go_to_depth() : m.controls_go_to_altitude()}<span class="text-xs text-(--mutedText) dark:text-gray-400 mt-1 ml-1">(m)</span>
             </div>
             <input type="number" min="0" max="100" class="form-input" placeholder="100 m" bind:value={altitudeSetPoint} />
           </div>
@@ -174,9 +174,13 @@
     border: 1px solid var(--tertiaryColor);
     border-radius: var(--radius-surface);
     background-color: var(--secondaryColor);
-    color: white;
+    color: var(--fontColor);
     font-size: 10pt;
     transition: border-color 0.3s;
+  }
+
+  input[type='number']::placeholder {
+    color: var(--placeholderText);
   }
 
   .form-input {
@@ -197,7 +201,7 @@
     width: 3rem;
     height: 3rem;
     background-color: var(--tertiaryColor);
-    color: white;
+    color: var(--controlIcon);
     font-size: 1.5rem;
     cursor: pointer;
     transition: background-color 0.3s;

@@ -19,7 +19,6 @@
     fcProtocolStore,
     fcFirmwareStore
   } from '../stores/mavlinkStore';
-  import { darkModeStore } from '../stores/customizationStore';
   import { markersStore } from '../stores/mapStore';
   import { get } from 'svelte/store';
   import { m } from '#lib/paraglide/messages.js';
@@ -238,7 +237,6 @@
     showServoActions();
   }
 
-  let darkMode = $derived($darkModeStore);
   // The same flight controls route to each firmware's own way of flying: a MAVLink
   // autopilot runs its own mission, INAV runs its own mission over MSP, and
   // Betaflight (no waypoint engine) flies by companion guidance from the station.
@@ -322,11 +320,11 @@
       <div>{m.stats_speed({ speed })}</div>
       <div>{m.stats_altitude({ altitude })}</div>
       <div class="battery-status {batteryStatus === null ? 'red' : ''} {batteryStatus !== null && batteryStatus < 20 ? 'red' : batteryStatus !== null && batteryStatus < 50 ? 'yellow' : 'green'}">{m.stats_battery({ percent: batteryStatus !== null ? batteryStatus : '--' })}</div>
-      <div>{m.stats_mode()} <span class="text-orange-400">{mavMode}</span></div>
+      <div>{m.stats_mode()} <span class="text-orange-700 dark:text-orange-400">{mavMode}</span></div>
     </div>
     <hr class="my-3" />
       <div class="w-full mb-2">{m.stats_loaded_plan()}
-        <span class="text-[#66e1ff] {darkMode ? '' : 'brightness-90'}" title={missionPlanTitle}>
+        <span class="text-(--accentText)" title={missionPlanTitle}>
           {missionPlanTitle || m.stats_no_plan()}
         </span>
         {#if missionLoaded}
@@ -339,7 +337,7 @@
         <div class="w-full">
           <span>
             {m.stats_mission_progress({ percent: systemState === 'Unknown' ? '--' : isAutoLabel(mavMode) ? missionProgress : 0, eta })}
-            <span class="text-[#66e1ff]"> {m.stats_remaining({ meters: isAutoLabel(mavMode) ? (parseFloat(remainingDistance.toFixed(2)) || 0) : 0 })}</span>
+            <span class="text-(--accentText)"> {m.stats_remaining({ meters: isAutoLabel(mavMode) ? (parseFloat(remainingDistance.toFixed(2)) || 0) : 0 })}</span>
           </span>
           <div class="progress-bar rounded-full h-2.5 mt-3">
             <div class="progress-bar-inner h-2.5 rounded-full" style="width: {isAutoLabel(mavMode) ? missionProgress : 0}%;"></div>
@@ -348,7 +346,7 @@
         <div class="button-container mt-6">
           <div class="relative group">
             <button class="circular-button" onclick={confirmCalibration}>
-              <i class="far fa-compass text-[#ffa704] fa-spin"></i>
+              <i class="far fa-compass text-(--warnIcon) fa-spin"></i>
               <div class="tooltip text-white">{m.stats_tip_calibrate()}</div>
             </button>
           </div>
@@ -483,7 +481,7 @@
     justify-content: center;
     align-items: center;
     background-color: var(--tertiaryColor);
-    color: white;
+    color: var(--controlIcon);
     font-size: 0.9rem;
     cursor: pointer;
     transition: background-color 0.3s;

@@ -44,7 +44,7 @@
 <style>
   .cell {
     border-radius: var(--radius-surface);
-    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--surfaceShadow);
   }
 
   .dashboard {
