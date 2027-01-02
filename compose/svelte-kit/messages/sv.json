@@ -391,6 +391,7 @@
   "mps_import_failed_title": "Import misslyckades",
   "mps_manage_missions": "Hantera uppdrag",
   "mps_save_load": "Spara och ladda uppdrag",
+  "mps_unsaved": "Planen har osparade ändringar",
   "mps_clear_mission": "Rensa uppdrag",
   "mps_import_mission": "Importera uppdrag",
   "mps_export_mission": "Exportera uppdrag",

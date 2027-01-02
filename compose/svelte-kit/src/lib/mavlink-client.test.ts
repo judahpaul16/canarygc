@@ -100,6 +100,18 @@ describe('plane takeoff', () => {
 		expect(write).toBeLessThan(arm);
 	});
 
+	it('enters MANUAL before arming so ArduPlane resets a leftover landing sequence, then launches in TAKEOFF', async () => {
+		mavlinkParamStore.set({ TKOFF_ALT: param('TKOFF_ALT', 30), RTL_AUTOLAND: param('RTL_AUTOLAND', 3) });
+		await takeoff(40);
+		const sent = requests();
+		const manual = sent.findIndex((r) => r.startsWith('send_command DO_SET_MODE') && r.endsWith(',0,0'));
+		const arm = sent.findIndex((r) => r.startsWith('send_command COMPONENT_ARM_DISARM'));
+		const launch = sent.findIndex((r) => r.startsWith('send_command DO_SET_MODE') && r.endsWith(',13,0'));
+		expect(manual).toBeGreaterThanOrEqual(0);
+		expect(manual).toBeLessThan(arm);
+		expect(launch).toBeGreaterThan(arm);
+	});
+
 	it('leaves a chosen RTL_AUTOLAND alone', async () => {
 		mavlinkParamStore.set({ TKOFF_ALT: param('TKOFF_ALT', 30), RTL_AUTOLAND: param('RTL_AUTOLAND', 1) });
 		await takeoff(40);
