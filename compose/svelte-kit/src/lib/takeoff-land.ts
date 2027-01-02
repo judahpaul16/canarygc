@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { fcProtocolStore, fcFirmwareStore } from '../stores/mavlinkStore';
 import { showModal, notify } from './overlays';
-import { takeoff } from './mavlink-client';
+import { setFlightMode, takeoff } from './mavlink-client';
 import { isPlane } from './flight-modes';
 import { takeoffCheck } from './preflight';
 import { landNow, planeHasLandingSequence } from './landing';
@@ -45,43 +45,48 @@ function initTakeoff(): void {
 }
 
 function initLanding(): void {
-  if (isPlane()) {
-    const hasSequence = planeHasLandingSequence();
-    showModal({
-      title: m.tl_confirm_landing_title(),
-      content: hasSequence
-        ? m.tl_landing_sequence()
-        : m.tl_landing_autoland(),
-      confirmation: true,
-      inputs: hasSequence
-        ? null
-        : [
-            {
-              type: 'checkbox',
-              placeholder: m.tl_autoland_checkbox(),
-              value: 'true',
-              required: false
-            }
-          ],
-      onConfirm: async (values) => {
-        const landing = await landNow(hasSequence || values[0] === 'true');
-        notify({
-          title: landing ? m.tl_landing() : m.tl_returning(),
-          content: landing
-            ? m.tl_landing_body()
-            : m.tl_returning_body(),
-          type: landing ? 'success' : 'warning'
-        });
-      }
-    });
-    return;
-  }
+  const plane = isPlane();
+  const landLabel = !plane
+    ? m.tl_choice_land_here()
+    : planeHasLandingSequence()
+      ? m.tl_choice_land_sequence()
+      : m.tl_autoland_checkbox();
   showModal({
     title: m.tl_confirm_landing_title(),
-    content: m.tl_confirm_land_mav(),
+    content: m.tl_land_or_rtl(),
     confirmation: true,
-    onConfirm: async () => {
-      await landNow();
+    inputs: [
+      {
+        type: 'select',
+        placeholder: m.tl_land_or_rtl(),
+        required: true,
+        value: 'land',
+        options: [
+          { value: 'land', label: landLabel },
+          { value: 'rtl', label: m.tl_choice_rtl() }
+        ]
+      }
+    ],
+    onConfirm: async (values) => {
+      if (values[0] === 'rtl') {
+        await setFlightMode('RTL');
+        notify({
+          title: m.tl_returning(),
+          content: plane ? m.tl_returning_body() : m.tl_returning_vehicle_body(),
+          type: 'info'
+        });
+        return;
+      }
+      if (!plane) {
+        await landNow();
+        return;
+      }
+      const landing = await landNow(true);
+      notify({
+        title: landing ? m.tl_landing() : m.tl_returning(),
+        content: landing ? m.tl_landing_body() : m.tl_returning_body(),
+        type: landing ? 'success' : 'warning'
+      });
     }
   });
 }
