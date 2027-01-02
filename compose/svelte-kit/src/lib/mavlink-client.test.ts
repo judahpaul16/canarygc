@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./overlays', () => ({ notify: vi.fn() }));
 
-import { repositionRelative, sendMavlinkCommand, setPositionLocal } from './mavlink-client';
+import { repositionRelative, sendMavlinkCommand, setPositionLocal, takeoff } from './mavlink-client';
 import { notify } from './overlays';
 import {
 	mavAltitudeAmslStore,
 	mavLocationStore,
-	mavModelStore
+	mavModelStore,
+	mavTypeStore,
+	mavlinkParamStore
 } from '../stores/mavlinkStore';
 
 const fetchMock = vi.fn(async () => new Response('ok', { status: 200 }));
@@ -71,6 +73,37 @@ describe('setPositionLocal', () => {
 			'/api/mavlink/set_position_local',
 			expect.objectContaining({ method: 'POST' })
 		);
+	});
+});
+
+describe('plane takeoff', () => {
+	const param = (id: string, value: number) => ({ param_id: id, param_value: value, param_type: 9, param_count: 2, param_index: 0 });
+	const requests = () =>
+		fetchMock.mock.calls.map((call) => {
+			const [url, init] = call as unknown as [string, RequestInit];
+			const h = init.headers as Record<string, string>;
+			return `${url.split('/').pop()} ${h.id ?? h.command ?? ''} ${h.value ?? h.params ?? ''}`;
+		});
+
+	beforeEach(() => {
+		mavTypeStore.set('Fixed_wing');
+		mavModelStore.set('ArduPilot');
+	});
+
+	it('sets RTL_AUTOLAND 0 to 3 before arming, since ArduPlane 4.5 refuses to arm with a DO_LAND_START otherwise', async () => {
+		mavlinkParamStore.set({ TKOFF_ALT: param('TKOFF_ALT', 30), RTL_AUTOLAND: param('RTL_AUTOLAND', 0) });
+		await takeoff(40);
+		const sent = requests();
+		const write = sent.findIndex((r) => r.startsWith('write_param RTL_AUTOLAND 3'));
+		const arm = sent.findIndex((r) => r.startsWith('send_command COMPONENT_ARM_DISARM'));
+		expect(write).toBeGreaterThanOrEqual(0);
+		expect(write).toBeLessThan(arm);
+	});
+
+	it('leaves a chosen RTL_AUTOLAND alone', async () => {
+		mavlinkParamStore.set({ TKOFF_ALT: param('TKOFF_ALT', 30), RTL_AUTOLAND: param('RTL_AUTOLAND', 1) });
+		await takeoff(40);
+		expect(requests().some((r) => r.startsWith('write_param RTL_AUTOLAND'))).toBe(false);
 	});
 });
 
