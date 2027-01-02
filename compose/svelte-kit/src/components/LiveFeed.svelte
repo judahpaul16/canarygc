@@ -131,17 +131,16 @@
       <iframe allowfullscreen class="live-feed" bind:this={iframeEl} title={m.lf_live_feed_title()} src={feedSrc}></iframe>
     {/if}
     {#if showHud}
-      <div class="hud-layer" class:overlay={view === 'hybrid'}>
+      <div class={['hud-layer', { overlay: view === 'hybrid' }]}>
         <Hud {compact} transparent={view === 'hybrid'} />
       </div>
     {/if}
   </div>
 
-  <div class="view-toggle absolute top-2 left-2 z-30" class:small={compact}>
+  <div class={['view-toggle absolute top-2 left-2 z-30', { small: compact }]}>
     {#each VIEWS as v (v.id)}
       <button
-        class="seg"
-        class:active={view === v.id}
+        class={['seg', { active: view === v.id }]}
         aria-label={v.label}
         aria-pressed={view === v.id}
         data-tip={v.label}

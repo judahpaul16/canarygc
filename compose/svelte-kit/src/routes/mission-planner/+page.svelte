@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { fromAction } from 'svelte/attachments';
     import Weather from '../../components/Weather.svelte';
     import Compass from '../../components/Compass.svelte';
     import MissionPlan from '../../components/MissionPlan.svelte';
@@ -23,9 +24,9 @@
 
   <div class="dashboard-container h-full flex items-center justify-center min-h-[95vh] p-0">
     <div class="dashboard w-full grid grid-cols-12 gap-4 p-5 rounded-3xl rounded-l-none overflow-auto max-h-[90vh]"
-      use:mapShell
+      {@attach fromAction(mapShell)}
     >
-      <div class="map col-span-10 row-span-4 rounded-2xl" use:mapWindow={{ overlay: true }}></div>
+      <div class="map col-span-10 row-span-4 rounded-2xl" {@attach fromAction(mapWindow, () => ({ overlay: true }))}></div>
       <div class="weather col-span-2 row-span-2">
         <Weather {mavLocation} />
       </div>

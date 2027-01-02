@@ -62,7 +62,7 @@
   }
 </script>
 
-<div class="compass" class:compact>
+<div class={['compass', { compact }]}>
   <div class="heading-pill">{heading}</div>
 
   <svg class="dial" viewBox="0 0 120 120" role="img" aria-label={m.compass_heading_aria({ heading })}>
@@ -73,13 +73,12 @@
         y1="7"
         x2="60"
         y2={t % 90 === 0 ? 17 : 13}
-        class="tick"
-        class:major={t % 90 === 0}
+        class={['tick', { major: t % 90 === 0 }]}
         transform="rotate({t} 60 60)"
       />
     {/each}
     {#each CARDINALS as c (c.label)}
-      <text x={c.x} y={c.y} class="cardinal" class:north={c.north}>{c.label}</text>
+      <text x={c.x} y={c.y} class={['cardinal', { north: c.north }]}>{c.label}</text>
     {/each}
     <g class="needle" style="transform: rotate({headingDeg}deg); transform-origin: 60px 60px;">
       <polygon points="60,16 67,60 53,60" class="needle-n" />
@@ -92,8 +91,7 @@
     <button
       type="button"
       id="lat-long"
-      class="coords"
-      class:copied
+      class={['coords', { copied }]}
       data-tip={m.compass_copy_tip()}
       aria-label={m.compass_copy_aria()}
       onclick={copyCoordinates}

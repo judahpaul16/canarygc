@@ -436,15 +436,15 @@
         <div class="event-log rounded-2xl h-full flex flex-col p-5">
             <div class="log-head flex items-center justify-between gap-4 mb-4">
                 <div class="log-tabs flex gap-2">
-                    <button class="tab-btn" class:active={activeTab === 'live'} onclick={() => openTab('live')}>{fcIsMsp ? 'Flight Controller Events' : 'MAVLink Events'}</button>
-                    <button class="tab-btn" class:active={activeTab === 'flights'} onclick={() => openTab('flights')}>Flight Logs</button>
+                    <button class={['tab-btn', { active: activeTab === 'live' }]} onclick={() => openTab('live')}>{fcIsMsp ? 'Flight Controller Events' : 'MAVLink Events'}</button>
+                    <button class={['tab-btn', { active: activeTab === 'flights' }]} onclick={() => openTab('flights')}>Flight Logs</button>
                 </div>
                 {#if activeTab === 'live'}
                 <div class="filters flex flex-1 gap-4 items-center">
                     <input type="text" class="form-input flex-1" placeholder="Search" bind:value={searchTerm}/>
                     {#if !fcIsMsp && filterableTypes.length}
                     <div class="filter-dd" bind:this={filterEl}>
-                        <button type="button" class="filter-toggle" class:active={shownTypes.size > 0} onclick={() => (filtersOpen = !filtersOpen)}>
+                        <button type="button" class={['filter-toggle', { active: shownTypes.size > 0 }]} onclick={() => (filtersOpen = !filtersOpen)}>
                             <i class="fas fa-filter"></i>
                             {#if shownTypes.size > 0}<span class="filter-count">{shownTypes.size}</span>{/if}
                             <div class="tooltip">Message filters</div>
@@ -452,7 +452,7 @@
                         {#if filtersOpen}
                         <div class="filter-menu">
                             {#each filterableTypes as name (name)}
-                                <button type="button" class="type-chip" class:active={shownTypes.has(name)} onclick={() => toggleType(name)}>{name}</button>
+                                <button type="button" class={['type-chip', { active: shownTypes.has(name) }]} onclick={() => toggleType(name)}>{name}</button>
                             {/each}
                         </div>
                         {/if}
@@ -511,9 +511,9 @@
                     <ul class="console-suggestions">
                         {#each suggestions as s, i (s.name)}
                             <li>
-                                <button type="button" class:active={i === selIndex} onclick={() => completeSuggestion(s.name)}>
+                                <button type="button" class={{ active: i === selIndex }} onclick={() => completeSuggestion(s.name)}>
                                     <span>{s.name}</span>
-                                    {#if s.tag}<span class="cs-tag" class:cs-write={s.tag === 'write'}>{s.tag}</span>{/if}
+                                    {#if s.tag}<span class={['cs-tag', { 'cs-write': s.tag === 'write' }]}>{s.tag}</span>{/if}
                                 </button>
                             </li>
                         {/each}
@@ -534,7 +534,7 @@
                     />
                     <button class="console-send" onclick={sendConsole} disabled={sending}>Send</button>
                 </div>
-                <div class="console-hint" class:console-error={consoleError !== ''}>{consoleError || hintLine}</div>
+                <div class={['console-hint', { 'console-error': consoleError !== '' }]}>{consoleError || hintLine}</div>
             </div>
             {:else}
             <div class="flight-logs">

@@ -35,7 +35,7 @@
     `rotate(${-roll} ${CX} ${CY}) translate(0 ${pitch * PX_PER_DEG})`
   );
 
-  const pitchRungs = [-30, -20, -10, 10, 20, 30];
+  const pitchRungs = [-30, -20, -10, 10, 20, 30].map((deg) => ({ deg, y: CY - deg * PX_PER_DEG }));
   const rollTicks = [-60, -45, -30, -20, -10, 10, 20, 30, 45, 60];
 
   // A vertical tape: ticks around the current value, one every `step`, labeled
@@ -75,8 +75,8 @@
   );
 </script>
 
-<div class="hud" class:transparent class:compact>
-  <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label={m.hud_attitude()} class:over-video={transparent}>
+<div class={['hud', { transparent, compact }]}>
+  <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label={m.hud_attitude()} class={{ 'over-video': transparent }}>
     <defs>
       <clipPath id="hud-clip"><rect x="0" y="0" width="320" height="180" /></clipPath>
     </defs>
@@ -88,8 +88,7 @@
           <rect x="-260" y={CY} width="840" height="620" fill="#8a5a2b" />
         {/if}
         <line x1="-260" y1={CY} x2="580" y2={CY} stroke="#fff" stroke-width="1.4" />
-        {#each pitchRungs as deg (deg)}
-          {@const y = CY - deg * PX_PER_DEG}
+        {#each pitchRungs as { deg, y } (deg)}
           <line x1={CX - (deg % 20 === 0 ? 22 : 12)} y1={y} x2={CX + (deg % 20 === 0 ? 22 : 12)} y2={y} stroke="#fff" stroke-width="1" />
           {#if deg % 20 === 0}
             <text x={CX - 30} y={y + 3} class="rung">{Math.abs(deg)}</text>

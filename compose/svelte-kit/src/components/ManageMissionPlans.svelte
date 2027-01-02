@@ -309,7 +309,7 @@
   <ul class="plan-list {scrollClass}">
     {#if filteredPlans.length}
       {#each filteredPlans as plan (plan.id)}
-        <li class="plan-row" class:loaded={plan.title === loadedTitle}>
+        <li class={['plan-row', { loaded: plan.title === loadedTitle }]}>
           <div class="plan-info">
             <span class="plan-title" title={plan.title}>{plan.title}</span>
             <span class="plan-meta">

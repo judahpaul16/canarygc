@@ -127,8 +127,7 @@
                 type="button"
                 role="tab"
                 aria-selected={tab === t.id}
-                class="tab"
-                class:active={tab === t.id}
+                class={['tab', { active: tab === t.id }]}
                 onclick={() => {
                   tab = t.id;
                   validationError = '';

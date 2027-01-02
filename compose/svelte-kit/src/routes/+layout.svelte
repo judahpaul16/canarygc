@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import { MavType, MavState, MavAutopilot } from 'mavlink-mappings/dist/lib/minimal';
   import { MavCmd, MavResult } from 'mavlink-mappings/dist/lib/common';
   import '@fortawesome/fontawesome-free/css/all.min.css';
@@ -1127,7 +1128,7 @@
   </div>
   <div class="flex w-full h-full z-10">
     <!-- Desktop Navigation -->
-    <nav class="desktop-nav w-min h-full p-4 flex flex-col opacity-0 z-20" style:display={isNavHidden ? 'none' : 'flex'} use:navTooltips>
+    <nav class="desktop-nav w-min h-full p-4 flex flex-col opacity-0 z-20" style:display={isNavHidden ? 'none' : 'flex'} {@attach fromAction(navTooltips)}>
       <div class="shrink-0 mb-5 flex justify-center">
         <button
           onclick={(e) => {
@@ -1213,7 +1214,7 @@
             <ul class="lang-menu" role="listbox">
               {#each locales as code (code)}
                 <li>
-                  <button type="button" role="option" aria-selected={code === currentLocale} class:selected={code === currentLocale} onclick={() => chooseLocale(code)}>
+                  <button type="button" role="option" aria-selected={code === currentLocale} class={{ selected: code === currentLocale }} onclick={() => chooseLocale(code)}>
                     {localeName(code)}
                   </button>
                 </li>
@@ -1289,7 +1290,7 @@
               <ul class="lang-menu lang-menu-mobile" role="listbox">
                 {#each locales as code (code)}
                   <li>
-                    <button type="button" role="option" aria-selected={code === currentLocale} class:selected={code === currentLocale} onclick={() => chooseLocale(code)}>
+                    <button type="button" role="option" aria-selected={code === currentLocale} class={{ selected: code === currentLocale }} onclick={() => chooseLocale(code)}>
                       {localeName(code)}
                     </button>
                   </li>

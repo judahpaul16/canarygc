@@ -48,7 +48,7 @@
 	});
 </script>
 
-<div class="select-wrap" class:disabled>
+<div class={['select-wrap', { disabled }]}>
 	{#if searchable}
 		<input
 			{id}

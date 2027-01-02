@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
+  import { fromAction } from 'svelte/attachments';
   import { afterNavigate } from '$app/navigation';
   import '@fortawesome/fontawesome-free/css/all.min.css';
   import {
@@ -1824,10 +1825,10 @@
 </script>
 
 <div
-  class="map-container"
-  class:fs={isFullscreen}
-  class:passive={!win && !isFullscreen}
-  class:mini={!isFullscreen && win !== null && !win.overlay}
+  class={[
+    'map-container',
+    { fs: isFullscreen, passive: !win && !isFullscreen, mini: !isFullscreen && win !== null && !win.overlay }
+  ]}
   style="--wt: {win?.top ?? 0}px; --wl: {win?.left ?? 0}px; --ww: {win?.width ?? 0}px; --wh: {win?.height ?? 0}px;"
 >
   <div
@@ -2007,10 +2008,10 @@
         </span>
 
         <div
-          class="relative w-16 h-6 ml-3 rounded-full transition-colors peer-focus:outline-hidden"
-          class:bg-blue-500={mapType === 'OpenStreetMap'}
-          class:bg-green-500={mapType === 'Satellite'}
-          class:bg-purple-500={mapType === '3D'}
+          class={[
+            'relative w-16 h-6 ml-3 rounded-full transition-colors peer-focus:outline-hidden',
+            { 'bg-blue-500': mapType === 'OpenStreetMap', 'bg-green-500': mapType === 'Satellite', 'bg-purple-500': mapType === '3D' }
+          ]}
         >
           <div
             class="absolute top-[2px] left-[2px] bg-white rounded-full h-5 w-5 transition-all duration-300"
@@ -2048,11 +2049,11 @@
         <div class="docks">
           <div
             class="dock-slot dock-stats"
-            use:draggable={{
+            {@attach fromAction(draggable, () => ({
               handle: '.dock-head',
               initial: panelPos('dock.stats'),
               onEnd: (p) => savePanelPos('dock.stats', p)
-            }}
+            }))}
           >
             {#if statsDockOpen}
               <div class="dock-panel">
@@ -2083,11 +2084,11 @@
 
           <div
             class="dock-slot dock-feed"
-            use:draggable={{
+            {@attach fromAction(draggable, () => ({
               handle: '.dock-head',
               initial: panelPos('dock.feed'),
               onEnd: (p) => savePanelPos('dock.feed', p)
-            }}
+            }))}
           >
             {#if feedDockOpen}
               <div class="dock-panel">
@@ -2118,11 +2119,11 @@
 
           <div
             class="dock-slot dock-control"
-            use:draggable={{
+            {@attach fromAction(draggable, () => ({
               handle: '.dock-head',
               initial: panelPos('dock.control'),
               onEnd: (p) => savePanelPos('dock.control', p)
-            }}
+            }))}
           >
             {#if controlDockOpen}
               <div class="dock-panel">
@@ -2238,10 +2239,10 @@
 
           <div
             class="dock-slot dock-compass"
-            use:draggable={{
+            {@attach fromAction(draggable, () => ({
               initial: panelPos('dock.compass'),
               onEnd: (p) => savePanelPos('dock.compass', p)
-            }}
+            }))}
           ><Compass compact /></div>
         </div>
       {/if}
