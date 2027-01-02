@@ -4,8 +4,10 @@
     missionPlanTitleStore,
     missionCountStore,
     missionIndexStore,
-    missionCompleteStore
+    missionCompleteStore,
+    vehicleMissionTotalStore
   } from '../stores/missionPlanStore';
+  import { missionLegs, missionProgressPercent } from '../lib/mission-progress';
   import {
     mavModelStore,
     mavTypeStore,
@@ -66,8 +68,8 @@
   let progressSamples: { progress: number, timestamp: number }[] = [];
 
 
-  function getMissionProgress(index: number, count: number, mavLocation: L.LatLng): number {
-    let progress: number = 0;
+  function getMissionProgress(index: number, legs: number, mavLocation: L.LatLng): number {
+    let fraction = 0;
     let nextMarkerLocation: L.LatLng = { lat: 0, lng: 0 } as L.LatLng;
     let prevMarkerLocation: L.LatLng = { lat: 0, lng: 0 } as L.LatLng;
     if (markers.get(index) !== undefined) nextMarkerLocation = markers.get(index)!.getLatLng();
@@ -76,12 +78,9 @@
       let distanceToNext = haversine(mavLocation.lat, mavLocation.lng, nextMarkerLocation.lat, nextMarkerLocation.lng);
       let distanceToPrev = haversine(mavLocation.lat, mavLocation.lng, prevMarkerLocation.lat, prevMarkerLocation.lng);
       let totalDistance = distanceToNext + distanceToPrev;
-      progress = (distanceToPrev / totalDistance);
+      fraction = distanceToPrev / totalDistance;
     }
-    let section = ((1 / count) * 100) * (index - 1);
-    progress = progress * ((1 / count) * 100);
-    progress = parseFloat((Math.min(section + progress, 100)).toFixed(2));
-    if (systemState === 'STANDBY') progress = 0;
+    let progress = systemState === 'STANDBY' ? 0 : missionProgressPercent(index, legs, fraction);
     addSample(progress, Date.now());
     return progress;
   }
@@ -269,7 +268,7 @@
   });
   let missionPlanTitle = $derived($missionPlanTitleStore);
   let mavLocation = $derived($mavLocationStore);
-  let missionProgress = $derived(getMissionProgress($missionIndexStore, $missionCountStore, $mavLocationStore as L.LatLng));
+  let missionProgress = $derived(getMissionProgress($missionIndexStore, missionLegs($vehicleMissionTotalStore, $missionCountStore), $mavLocationStore as L.LatLng));
   let missionLoaded = $derived($missionPlanTitleStore !== '');
   let eta = $derived(calculateETA(missionProgress));
   let remainingDistance = $derived(calculateRemainingDistance($missionIndexStore, $mavLocationStore, $markersStore));

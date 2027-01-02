@@ -5,6 +5,8 @@
         missionPlanTitleStore,
         missionPlanActionsStore,
         missionCompleteStore,
+        markPlanSaved,
+        planUnsavedStore,
         type MissionPlanActions
         } from "../stores/missionPlanStore";
     import ManageMissionPlans from "./ManageMissionPlans.svelte";
@@ -82,6 +84,7 @@
     async function loadOverMsp(title: string, actions: MissionPlanActions) {
         missionPlanTitleStore.set(title);
         missionPlanActionsStore.set(actions);
+        markPlanSaved();
         missionCompleteStore.set(false);
 
         if (get(mavModelStore) !== 'INAV') {
@@ -159,6 +162,7 @@
 
         missionPlanTitleStore.set(title);
         missionPlanActionsStore.set(actions);
+        markPlanSaved();
         missionCompleteStore.set(false);
 
         const { items, warnings } = normalizeMission(actions, isPX4(get(mavModelStore)));
@@ -328,9 +332,13 @@
         <i class="fas fa-globe text-[#5398e6]"></i>
         {m.mps_manage_missions()}
     </button>
-    <button onclick={saveMissionPlan}>
+    <button onclick={saveMissionPlan} class={{ unsaved: $planUnsavedStore }} aria-describedby={$planUnsavedStore ? 'plan-unsaved-note' : undefined}>
         <i class="fas fa-save text-[#61cd89]"></i>
         {m.mps_save_load()}
+        {#if $planUnsavedStore}
+            <span class="unsaved-dot" aria-hidden="true"></span>
+            <span id="plan-unsaved-note" class="sr-only">{m.mps_unsaved()}</span>
+        {/if}
     </button>
     <button onclick={confirmClear}>
         <i class="fas fa-trash-alt text-[#f87171]"></i>
@@ -377,6 +385,22 @@
 
     button:hover {
         background-color: var(--tertiaryColor);
+    }
+
+    button.unsaved {
+        position: relative;
+        box-shadow: inset 0 0 0 1.5px var(--warnIcon);
+    }
+
+    .unsaved-dot {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 9999px;
+        background-color: var(--warnIcon);
+        box-shadow: 0 0 0 2px var(--primaryColor);
     }
 
     /* Mobile Styles */

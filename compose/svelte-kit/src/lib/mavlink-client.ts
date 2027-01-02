@@ -95,6 +95,7 @@ export async function armDisarm(arm: boolean): Promise<boolean> {
 // TAKEOFF mode, which climbs to the TKOFF_ALT parameter. A copter climbs in
 // place under GUIDED with NAV_TAKEOFF. Both arm first.
 const PLANE_TAKEOFF_MODE = 13;
+const PLANE_MANUAL_MODE = 0;
 
 export async function takeoff(altitudeM: number): Promise<boolean> {
   if (isPlane()) {
@@ -106,6 +107,7 @@ export async function takeoff(altitudeM: number): Promise<boolean> {
     // A mission pointer parked on a landing sequence blocks arming
     // ("Arm: In landing sequence"), so a fresh launch rewinds it first.
     await sendMavlinkCommand('DO_SET_MISSION_CURRENT', [0, 0], { cmdLong: true });
+    await sendMavlinkCommand('DO_SET_MODE', [MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, PLANE_MANUAL_MODE, 0], { cmdLong: true });
     await armDisarm(true);
     return sendMavlinkCommand('DO_SET_MODE', [MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, PLANE_TAKEOFF_MODE, 0], {
       cmdLong: true

@@ -391,6 +391,7 @@
   "mps_import_failed_title": "Import nie powiódł się",
   "mps_manage_missions": "Zarządzaj misjami",
   "mps_save_load": "Zapisz i załaduj misję",
+  "mps_unsaved": "Plan ma niezapisane zmiany",
   "mps_clear_mission": "Wyczyść misję",
   "mps_import_mission": "Importuj misję",
   "mps_export_mission": "Eksportuj misję",

@@ -391,6 +391,7 @@
   "mps_import_failed_title": "Échec de l'importation",
   "mps_manage_missions": "Gérer les missions",
   "mps_save_load": "Enregistrer et charger la mission",
+  "mps_unsaved": "Le plan contient des modifications non enregistrées",
   "mps_clear_mission": "Effacer la mission",
   "mps_import_mission": "Importer la mission",
   "mps_export_mission": "Exporter la mission",

@@ -38,7 +38,9 @@
     missionPlanActionsStore,
     missionCountStore,
     missionIndexStore,
-    missionCompleteStore
+    missionCompleteStore,
+    vehicleMissionTotalStore,
+    markPlanSaved
   } from '../stores/missionPlanStore';
   import { darkModeStore, audioCalloutsStore } from '../stores/customizationStore';
   import { loggedInStore } from '../stores/authStore';
@@ -498,6 +500,7 @@
           const actions = JSON.parse(loadedMission.actions);
           missionPlanTitleStore.set(loadedMission.title);
           missionPlanActionsStore.set(actions);
+          markPlanSaved();
           // Re-sync the vehicle once it has identified itself, so the plan is
           // resolved into wire-ready items for the connected autopilot. Sending
           // the raw stored plan re-uploads unset commands the vehicle rejects
@@ -670,6 +673,8 @@
     MISSION_CURRENT: (text: string) => {
       const index = extractValue(text, 'seq');
       if (index) missionIndexStore.set(parseInt(index));
+      const total = extractValue(text, 'total');
+      if (total) vehicleMissionTotalStore.set(parseInt(total));
     },
 
     MISSION_ITEM_REACHED: (text: string) => {

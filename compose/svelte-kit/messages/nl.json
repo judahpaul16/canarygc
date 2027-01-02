@@ -391,6 +391,7 @@
   "mps_import_failed_title": "Importeren mislukt",
   "mps_manage_missions": "Missies beheren",
   "mps_save_load": "Missie opslaan & laden",
+  "mps_unsaved": "Het plan heeft niet-opgeslagen wijzigingen",
   "mps_clear_mission": "Missie wissen",
   "mps_import_mission": "Missie importeren",
   "mps_export_mission": "Missie exporteren",

@@ -3,6 +3,7 @@
     missionPlanTitleStore,
     missionPlanActionsStore,
     missionCompleteStore,
+    markPlanSaved,
     type MissionPlanActions
   } from "../stores/missionPlanStore";
   import { showModal, notify } from "../lib/overlays";
@@ -117,6 +118,7 @@
 
     missionPlanTitleStore.set(title);
     missionPlanActionsStore.set(actions);
+    markPlanSaved();
     missionCompleteStore.set(false);
 
     // Resolve the neutral plan into wire-ready items for the connected autopilot;

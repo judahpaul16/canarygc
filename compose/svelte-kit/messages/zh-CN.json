@@ -391,6 +391,7 @@
   "mps_import_failed_title": "导入失败",
   "mps_manage_missions": "管理任务",
   "mps_save_load": "保存与加载任务",
+  "mps_unsaved": "计划有未保存的更改",
   "mps_clear_mission": "清除任务",
   "mps_import_mission": "导入任务",
   "mps_export_mission": "导出任务",
