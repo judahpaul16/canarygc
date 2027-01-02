@@ -815,14 +815,5 @@
 <div id='threedmap' class="relative h-full z-0"></div>
 
 <style>
-  /* Inset the zoom/compass controls and attribution off the corners so they
-     clear the rounded map edge instead of hugging it, matching the 2D map. */
-  #threedmap :global(.maplibregl-ctrl-top-left) { top: 14px; left: 14px; }
-  #threedmap :global(.maplibregl-ctrl-top-right) { top: 14px; right: 14px; }
-  #threedmap :global(.maplibregl-ctrl-bottom-left) { bottom: 14px; left: 14px; }
-  #threedmap :global(.maplibregl-ctrl-bottom-right) { bottom: 14px; right: 14px; }
   #threedmap :global(.maplibregl-ctrl) { margin: 0; }
-  @media (max-width: 990px) {
-    #threedmap :global(.maplibregl-ctrl-bottom-right) { bottom: 10px; right: 10px; }
-  }
 </style>
