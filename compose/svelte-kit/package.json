@@ -15,7 +15,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@inlang/paraglide-js": "^2.25.2",
+		"@inlang/paraglide-js": "^3.5.1",
 		"@playwright/test": "1.66.1",
 		"@sveltejs/adapter-node": "^6.0.8",
 		"@sveltejs/kit": "^3.7.0",
@@ -49,7 +49,7 @@
 		"maplibre-gl": "^6.23.1",
 		"node-datachannel": "^0.33.7",
 		"node-mavlink": "^2.3.0",
-		"nodemailer": "^10.1.4",
+		"nodemailer": "^11.4.1",
 		"pngjs": "^7.0.0",
 		"serialport": "^13.0.0",
 		"three": "^0.188.0"

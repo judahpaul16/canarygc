@@ -166,7 +166,7 @@
             </div>
             <div class="poses">
               {#each ACCEL_POSITIONS as pos (pos)}
-                <div class="pose-tile" class:current={cal.active === 'accel' && cal.orientation === pos}>
+                <div class={['pose-tile', { current: cal.active === 'accel' && cal.orientation === pos }]}>
                   <img class="pose-img" src="/calibration/accel-{pos}.png" alt={m.cal_pose_alt({ label: ACCEL_POSITION_LABEL[pos]() })} />
                   <span class="pose-label">{ACCEL_POSITION_LABEL[pos]()}</span>
                   <span class="pose-desc">{ACCEL_POSITION_DESC[pos]()}</span>

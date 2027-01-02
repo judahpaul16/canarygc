@@ -22,20 +22,10 @@
   }
 </script>
 
-<div class="elevated-surface fixed z-50 transition-all duration-300"
-  class:inset-0={!isMinimized}
-  class:bottom-4={isMinimized}
-  class:left-4={isMinimized}
-  class:flex={!isMinimized}
-  class:items-center={!isMinimized}
-  class:justify-center={!isMinimized}
+<div class={['elevated-surface fixed z-50 transition-all duration-300', isMinimized ? 'bottom-4 left-4' : 'inset-0 flex items-center justify-center']}
   style="background-color: {isMinimized ? 'transparent' : '#00000080'};"
 >
-    <div class="container rounded-2xl shadow-lg transition-all duration-300"
-      class:max-w-sm={!isMinimized}
-      class:w-full={!isMinimized}
-      class:w-64={isMinimized}
-      class:brightness-125={isMinimized}
+    <div class={['container rounded-2xl shadow-lg transition-all duration-300', isMinimized ? 'w-64 brightness-125' : 'max-w-sm w-full']}
     >
         <div class="relative">
             <button

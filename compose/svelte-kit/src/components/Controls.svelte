@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { fromAction } from 'svelte/attachments';
   import DPad from './DPad.svelte';
   import { mapWindow, mapPanel } from '../lib/map-window';
   import Weather from './Weather.svelte';
@@ -34,7 +35,7 @@
 </script>
 
 <div class="controls px-10 rounded-2xl h-full flex items-center overflow-x-auto overflow-y-hidden gap-4"
-  use:mapPanel
+  {@attach fromAction(mapPanel)}
   >
   <button
     class="gamepad-btn"
@@ -46,7 +47,7 @@
     <i class="fas fa-gamepad {gamepadActive ? 'text-[#61cd89]' : ''}"></i>
   </button>
   <div class="mini-col flex flex-col">
-    <div class="mini-map shrink-0 h-48 w-48" use:mapWindow={{ overlay: false }}></div>
+    <div class="mini-map shrink-0 h-48 w-48" {@attach fromAction(mapWindow, () => ({ overlay: false }))}></div>
     <div class="hdop-strip flex justify-between w-full px-2 pt-2">
       <span class="text-xs text-(--mutedText) dark:text-gray-400">
         <a href="https://en.wikipedia.org/wiki/Dilution_of_precision_(navigation)" target="_blank">
