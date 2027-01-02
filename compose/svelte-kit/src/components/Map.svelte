@@ -29,6 +29,7 @@
   import { patternCaptureStore } from '../stores/patternStore';
   import { gamepadActiveStore, toggleGamepad } from '../lib/gamepad-session';
   import DPad from './DPad.svelte';
+  import MapSearch from './MapSearch.svelte';
   import LiveFeed from './LiveFeed.svelte';
   import Stats from './Stats.svelte';
   import Compass from './Compass.svelte';
@@ -197,6 +198,8 @@
   let markers: Map<number, L.Marker> = $state(get(markersStore)); // Map to keep track of markers
   let polylines: Map<string, L.Polyline> = $state(get(polylinesStore)); // Map to keep track of polylines
   let mavHeading: number = $state(0);
+  const SEARCH_COMPACT_BELOW_PX = 700;
+  let viewportWidth = $state(0);
   let mavMarker: L.Marker;
   let darkMode = $derived($darkModeStore);
 
@@ -1824,6 +1827,8 @@
   });
 </script>
 
+<svelte:window bind:innerWidth={viewportWidth} />
+
 <div
   class={[
     'map-container',
@@ -1898,6 +1903,9 @@
 
   {#if isFullscreen || win}
     <div class="window-frame">
+      {#if !hideOverlay}
+        <MapSearch compact={(isFullscreen ? viewportWidth : (win?.width ?? 0)) < SEARCH_COMPACT_BELOW_PX} />
+      {/if}
       <div
         class="map-controls absolute top-2.5 right-2.5 z-1 flex flex-col gap-2"
       >
@@ -1987,7 +1995,7 @@
 
       <label
         id="map-toggle"
-        class="flex justify-center cursor-pointer my-2 absolute top-1 right-2 left-2 w-fit m-auto rounded-3xl p-2 pl-3 text-sm items-center"
+        class="flex justify-center cursor-pointer absolute top-2.5 right-2 left-2 w-fit m-auto rounded-3xl p-2 pl-3 text-sm items-center"
         style={!hideOverlay ? 'display: flex;' : 'display: none;'}
       >
         <input
@@ -2318,7 +2326,7 @@
     height: var(--wh);
     z-index: 6;
     pointer-events: none;
-    border: 8px solid var(--primaryColor);
+    border: var(--frame-b) solid var(--primaryColor);
     border-radius: var(--radius-surface);
   }
 
@@ -2336,7 +2344,7 @@
   }
 
   .map-container.mini .window-frame {
-    border-width: 4px;
+    border-width: var(--frame-b);
     border-color: var(--secondaryColor);
   }
 
@@ -2360,13 +2368,20 @@
     transform: none;
   }
 
+  .map-container {
+    --frame-b: 8px;
+  }
+  .map-container.mini {
+    --frame-b: 4px;
+  }
+
   .map-container :global(.leaflet-control-container),
   .map-container :global(.maplibregl-control-container) {
     position: absolute;
-    top: var(--wt);
-    left: var(--wl);
-    width: var(--ww);
-    height: var(--wh);
+    top: calc(var(--wt) + var(--frame-b));
+    left: calc(var(--wl) + var(--frame-b));
+    width: calc(var(--ww) - 2 * var(--frame-b));
+    height: calc(var(--wh) - 2 * var(--frame-b));
     pointer-events: none;
   }
 
