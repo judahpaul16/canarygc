@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { mavModelStore, mavLocationStore, mavAltitudeAmslStore, mavlinkParamStore } from '../stores/mavlinkStore';
 import { strategyFor, isPX4, isPlane, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, type FlightMode } from './flight-modes';
 import { notify } from './overlays';
+import { RTL_AUTOLAND_DISABLED, RTL_AUTOLAND_GO_AROUND_ONLY } from './rtl-autoland';
 import { m } from '#lib/paraglide/messages.js';
 
 export interface CommandOptions {
@@ -99,6 +100,9 @@ export async function takeoff(altitudeM: number): Promise<boolean> {
   if (isPlane()) {
     const params = get(mavlinkParamStore);
     if (params.TKOFF_ALT) await writeParameter('TKOFF_ALT', altitudeM, params.TKOFF_ALT.param_type);
+    if (params.RTL_AUTOLAND?.param_value === RTL_AUTOLAND_DISABLED) {
+      await writeParameter('RTL_AUTOLAND', RTL_AUTOLAND_GO_AROUND_ONLY, params.RTL_AUTOLAND.param_type);
+    }
     // A mission pointer parked on a landing sequence blocks arming
     // ("Arm: In landing sequence"), so a fresh launch rewinds it first.
     await sendMavlinkCommand('DO_SET_MISSION_CURRENT', [0, 0], { cmdLong: true });

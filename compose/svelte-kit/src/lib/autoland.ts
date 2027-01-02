@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import { mavlinkParamStore, mavModelStore, mavTypeStore, type Parameter } from '../stores/mavlinkStore';
 import { isPX4, isPlane } from './flight-modes';
 import { writeParameter } from './mavlink-client';
+import { RTL_AUTOLAND_DISABLED, RTL_AUTOLAND_GO_AROUND_ONLY } from './rtl-autoland';
 import { planeHasLandingSequence } from './landing';
 import type { RtlParamWrite } from './rtl-altitude';
 import { m } from '#lib/paraglide/messages.js';
@@ -64,7 +65,16 @@ export function autolandPlan(
       { value: 2, label: m.al_ap_choice_2() },
       { value: 3, label: m.al_ap_choice_3() }
     ],
-    writes: (value) => (param ? [{ id: 'RTL_AUTOLAND', value, type: param.param_type }] : [])
+    writes: (value) =>
+      param
+        ? [
+            {
+              id: 'RTL_AUTOLAND',
+              value: hasLandingSequence && value === RTL_AUTOLAND_DISABLED ? RTL_AUTOLAND_GO_AROUND_ONLY : value,
+              type: param.param_type
+            }
+          ]
+        : []
   };
 }
 

@@ -39,6 +39,12 @@ describe('autolandPlan', () => {
 		expect(plan.choices.map((c) => c.value)).toEqual([0, 1, 2, 3]);
 		expect(plan.note).toContain('landing sequence');
 		expect(plan.writes(2)).toEqual([{ id: 'RTL_AUTOLAND', value: 2, type: 2 }]);
+		expect(plan.writes(0)).toEqual([{ id: 'RTL_AUTOLAND', value: 3, type: 2 }]);
+	});
+
+	it('writes RTL_AUTOLAND 0 as picked when the plan has no landing sequence', () => {
+		const plan = autolandPlan('ARDUPILOTMEGA', 'Fixed wing', { RTL_AUTOLAND: param('RTL_AUTOLAND', 1, 2) }, false);
+		expect(plan.writes(0)).toEqual([{ id: 'RTL_AUTOLAND', value: 0, type: 2 }]);
 	});
 
 	it('reports no current value and writes nothing before the parameter arrives', () => {

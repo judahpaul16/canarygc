@@ -1,0 +1,2 @@
+export const RTL_AUTOLAND_DISABLED = 0;
+export const RTL_AUTOLAND_GO_AROUND_ONLY = 3;

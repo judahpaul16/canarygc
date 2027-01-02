@@ -565,7 +565,7 @@
     function updateLocationDisplay(loc: L.LatLng | { lat: number; lng: number }) {
         const locationDisplay = document.querySelector('#location-display');
         if (!locationDisplay) return;
-        locationDisplay.textContent = m.map_status({ lat: loc.lat.toFixed(6), lon: loc.lng.toFixed(6), yaw: mavHeading, alt: get(mavAltitudeStore) });
+        locationDisplay.textContent = m.map_status({ lat: loc.lat.toFixed(6), lon: loc.lng.toFixed(6), yaw: mavHeading.toFixed(3), alt: get(mavAltitudeStore) });
     }
     updateLocationDisplay(mavLocation);
 
