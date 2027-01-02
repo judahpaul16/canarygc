@@ -1,9 +1,12 @@
+import { get, type Writable } from 'svelte/store';
 import { mapWindowStore, mapShellStore, mapPanelStore, type MapRect } from '../stores/mapStore';
 
-function trackRect(node: HTMLElement, publish: (rect: MapRect | null) => void) {
+function trackRect<T extends MapRect>(node: HTMLElement, store: Writable<T | null>, shape: (rect: MapRect) => T) {
+  let published: T | null = null;
   function update() {
     const r = node.getBoundingClientRect();
-    publish({ top: r.top, left: r.left, width: r.width, height: r.height });
+    published = shape({ top: r.top, left: r.left, width: r.width, height: r.height });
+    store.set(published);
   }
   // Scroll fires far faster than a frame; coalescing to one publish per frame
   // stops the fixed map's window frame from thrashing and lagging native
@@ -61,28 +64,26 @@ function trackRect(node: HTMLElement, publish: (rect: MapRect | null) => void) {
     observer.disconnect();
     window.removeEventListener('resize', onResize);
     window.removeEventListener('scroll', scheduleUpdate, true);
-    publish(null);
+    if (get(store) === published) store.set(null);
   };
 }
 
 // Registers the element's rect as the persistent map's interactive window
 // while mounted; `overlay: false` is the reduced mini-window chrome.
 export function mapWindow(node: HTMLElement, params: { overlay: boolean } = { overlay: true }) {
-  const destroy = trackRect(node, (rect) =>
-    mapWindowStore.set(rect ? { ...rect, overlay: params.overlay } : null)
-  );
+  const destroy = trackRect(node, mapWindowStore, (rect) => ({ ...rect, overlay: params.overlay }));
   return { destroy };
 }
 
 // Registers the element's rect as the page shell the map redraws as one slab.
 export function mapShell(node: HTMLElement) {
-  const destroy = trackRect(node, (rect) => mapShellStore.set(rect));
+  const destroy = trackRect(node, mapShellStore, (rect) => rect);
   return { destroy };
 }
 
 // Registers the element's rect as an opaque panel the map redraws around its
 // window, so a window inside a card still reads as part of that card.
 export function mapPanel(node: HTMLElement) {
-  const destroy = trackRect(node, (rect) => mapPanelStore.set(rect));
+  const destroy = trackRect(node, mapPanelStore, (rect) => rect);
   return { destroy };
 }
